@@ -26,8 +26,8 @@ export function phase(d) {
   return { id: 'luteal', name: 'After ovulation: progesterone keeps the lining thick, ready for a fertilised egg' };
 }
 /** Ovary state for the 3-D scene: follicle size 0–1, ovulated (egg in oviduct), corpus luteum size. */
-export function ovary(day) {
-  const d = ((day - 1) % 28 + 28) % 28 + 1;
+export function ovary(day, { length = 28 } = {}) {
+  const k = 28 / length; const d = ((day - 1) % length + length) % length * k + 1;
   const follicle = d < 14 ? Math.min(1, Math.max(0.1, (d - 1) / 12.5)) : 0;
   const corpus = d >= 14.5 ? (d < 23 ? Math.min(1, (d - 14) / 5) : Math.max(0, 1 - (d - 23) / 5)) : 0;
   const egg = d >= 14 && d < 18 ? (d - 14) / 4 : null; // position along oviduct 0→1 (unfertilised egg)
