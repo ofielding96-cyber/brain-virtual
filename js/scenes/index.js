@@ -11,6 +11,7 @@ export const ENVIRONMENTS = {
   reproduction: { module: './reproduction.js', fn: 'buildReproduction', title: 'Reproductive systems and the menstrual cycle', scale: 'organ', scaleBar: '1 cm', scaleUnits: 1 },
   ivf: { module: './ivf.js', fn: 'buildIVF', title: 'IVF: treating infertility (HT)', scale: 'cell', scaleBar: 'not to scale', scaleUnits: 0 },
   reaction: { module: './reaction.js', fn: 'buildReaction', title: 'Required practical: the ruler-drop reaction test', scale: 'organism', scaleBar: '10 cm', scaleUnits: 10 },
+  bloodstream: { module: './bloodstream.js', fn: 'buildBloodstream', title: 'Hormones in the blood: target cells', scale: 'cell', scaleBar: '10 µm', scaleUnits: 1 },
 };
 export async function loadEnvironment(id) {
   const e = ENVIRONMENTS[id]; if (!e) throw new Error('Unknown environment ' + id);
