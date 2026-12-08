@@ -4,6 +4,8 @@ export const ENVIRONMENTS = {
   reflex: { module: './reflex.js', fn: 'buildReflex', title: 'The withdrawal reflex: receptor → sensory → relay → motor neurone → effector', scale: 'organ', scaleBar: '5 cm (arm)', scaleUnits: 2 },
   eye: { module: './eye.js', fn: 'buildEye', title: 'The eye: structures, focusing and the pupil reflex', scale: 'organ', scaleBar: '10 mm', scaleUnits: 10 },
   brain: { module: './brain.js', fn: 'buildBrain', title: 'The brain: cerebral cortex, cerebellum and medulla', scale: 'organ', scaleBar: '5 cm', scaleUnits: 5 },
+  body: { module: './body.js', fn: 'buildBody', title: 'The body\'s communication network: nervous and endocrine systems', scale: 'organism', scaleBar: '50 cm', scaleUnits: 5 },
+  neurones: { module: './neurones.js', fn: 'buildNeurones', title: 'Sensory, relay and motor neurones in series', scale: 'cell', scaleBar: '50 µm (width; lengths not to scale)', scaleUnits: 5 },
 };
 export async function loadEnvironment(id) {
   const e = ENVIRONMENTS[id]; if (!e) throw new Error('Unknown environment ' + id);
