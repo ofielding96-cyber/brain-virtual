@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neural Expedition: The Body’s Control Centre</title>
+<meta name="description" content="An immersive 3D GCSE Biology expedition through the nervous and endocrine systems: neurones, synapses, reflexes, the brain, the eye, hormones, homeostasis and reproduction. AQA 8461 aligned.">
+<meta name="theme-color" content="#19163f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2319163f'/%3E%3Cg stroke='%23a99bff' stroke-width='4' stroke-linecap='round' fill='none'%3E%3Cpath d='M22 32H6M27 24L16 10M27 40L16 54M42 32h16'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='11' fill='%23ffd84d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip-link" href="#panel">Skip to expedition text</a>
+<div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+<div id="app" hidden>
+  <header class="topbar">
+    <div class="brand"><span class="logo" aria-hidden="true">🧠</span><div><strong data-t="appTitle">Neural Expedition</strong><span class="sub" data-t="appSubtitle">The Body’s Control Centre</span></div></div>
+    <nav class="cps" aria-label="Checkpoints" id="cpnav"></nav>
+    <div class="actions">
+      <button class="tb" id="btn-map" aria-haspopup="dialog" title="Route map (M)"><span aria-hidden="true">🗺️</span><span class="tl">Map</span></button>
+      <button class="tb" id="btn-journal" aria-haspopup="dialog" title="Field journal (J)"><span aria-hidden="true">📓</span><span class="tl">Journal</span></button>
+      <button class="tb" id="btn-tools" aria-haspopup="true" aria-expanded="false" aria-controls="tools-menu" title="Tools"><span aria-hidden="true">🧰</span><span class="tl">Tools</span></button>
+      <button class="tb" id="btn-pause" aria-pressed="false" title="Pause animation (Space)"><span aria-hidden="true">⏸</span><span class="tl">Pause</span></button>
+      <button class="tb" id="btn-settings" aria-haspopup="dialog" title="Settings"><span aria-hidden="true">⚙️</span><span class="tl">Settings</span></button>
+    </div>
+    <ul id="tools-menu" class="menu" role="menu" hidden></ul>
+  </header>
+  <main class="stage">
+    <section id="panel" class="panel" tabindex="-1" aria-labelledby="stop-title"></section>
+    <section class="view" aria-label="3D environment">
+      <div id="gl" class="gl"></div>
+      <div id="markers" class="markers"></div>
+      <div id="nogl" class="nogl" hidden></div>
+      <p id="view-alt" class="sr-only" aria-live="off"></p>
+      <div class="hud hud-tl"><div id="env-title" class="env-title"></div><ol id="ladder" class="ladder" aria-label="Scale"></ol></div>
+      <div class="hud hud-bl"><div id="scalebar" class="scalebar" aria-hidden="true"><span class="bar"></span><span class="lab"></span></div></div>
+      <div class="hud hud-br"><details id="legend" class="legend"><summary>Key</summary><ul></ul><p class="hint"></p></details></div>
+      <div id="transition" class="transition" aria-hidden="true"><div class="tz"><span class="from"></span><span class="arr">→</span><span class="to"></span><span class="mag"></span></div></div>
+      <div id="loading" class="loading" hidden role="status">Loading environment…</div>
+      <div id="cinematic" class="cinematic" hidden><p class="cap" aria-live="polite"></p><button class="btn" id="skip-intro">Skip intro</button></div>
+    </section>
+  </main>
+</div>
+
+<div id="start" class="start" role="main" aria-labelledby="start-title">
+  <div class="start-card">
+    <p class="series">Biology Expeditions · Expedition 8</p>
+    <h1 id="start-title">Neural Expedition<span>The Body’s Control Centre</span></h1>
+    <p class="tagline">Follow an impulse from fingertip to brain, then the slower signals carried in the blood — discover how your body detects, decides and responds.</p>
+    <form id="start-form">
+      <fieldset class="choice" id="f-pathway"><legend>Pathway</legend></fieldset>
+      <fieldset class="choice" id="f-length"><legend>Expedition length</legend></fieldset>
+      <fieldset class="choice" id="f-mode"><legend>Mode</legend></fieldset>
+      <div class="start-actions">
+        <button type="submit" class="btn primary big" id="btn-start">Begin expedition</button>
+        <button type="button" class="btn" id="btn-resume" hidden>Continue expedition</button>
+        <button type="button" class="btn ghost" id="btn-reset" hidden>Reset all progress</button>
+      </div>
+    </form>
+    <p class="hint">AQA GCSE Biology 8461 · Works offline once loaded · Progress is saved only on this device. <a href="#" id="start-settings">Accessibility settings</a></p>
+  </div>
+</div>
+<div id="print-area" class="print-area" aria-hidden="true"></div>
+<noscript><p style="padding:2rem;font:1.2rem sans-serif">Neural Expedition needs JavaScript to run.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -4,7 +4,7 @@
  */
 const MARKERS = ['circle', 'square', 'triangle', 'diamond', 'cross'];
 const DASHES = [[], [7, 4], [2, 3], [10, 3, 2, 3], [4, 4]];
-export const SERIES_COLOURS = ['#3a4fd0', '#b8461b', '#0f7a6a', '#8a3da0', '#8a6d00'];
+export const SERIES_COLOURS = ['#8fb0ff', '#ffb36b', '#5fe0c2', '#e59cff', '#f2d45c'];
 
 function niceStep(range, target = 5) {
   const raw = range / target, mag = Math.pow(10, Math.floor(Math.log10(raw || 1)));
