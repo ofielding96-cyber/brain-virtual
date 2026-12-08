@@ -9,13 +9,8 @@
  */
 import { THREE, V, PAL, bioMat, membraneMat, blobGeo, curve, backdrop, lightRig, anchors, labelSprite, rng, clamp } from './common.js';
 
-export const IVF_STAGES = [
-  { id: 'hormones', name: 'Hormones', text: 'The mother is given FSH and LH to stimulate the maturation of several eggs.' },
-  { id: 'collect', name: 'Egg collection', text: 'The eggs are collected from the mother.' },
-  { id: 'fertilise', name: 'Fertilisation', text: 'The eggs are fertilised by sperm from the father in the laboratory.' },
-  { id: 'embryo', name: 'Embryos develop', text: 'The fertilised eggs develop into embryos (their cells divide).' },
-  { id: 'transfer', name: 'Transfer', text: 'At the stage when they are tiny balls of cells, one or two embryos are inserted into the mother’s uterus (womb).' }
-];
+import { IVF_STAGES } from '../data/reproduction.js';
+export { IVF_STAGES };
 
 export function buildIVF({ quality = 'high' } = {}) {
   const low = quality === 'low';

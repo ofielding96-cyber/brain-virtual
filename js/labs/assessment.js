@@ -4,7 +4,7 @@ import { QUESTIONS, EXTENDED, challengeFor } from '../data/questions.js';
 import { CHECKPOINTS } from '../data/stops.js';
 import { MISCONCEPTIONS } from '../data/misconceptions.js';
 import { graphFigure } from '../ui/graph.js';
-import { photosynthesisTerms } from '../sim/plantModel.js';
+import { distanceFromTime, timeFromDistance, G } from '../sim/ruler.js';
 
 const tierOk = (q, pathway) => q.tier !== 'H' || pathway === 'higher' || pathway === 'advanced';
 
@@ -63,7 +63,7 @@ export function examPractice(app) {
       select({ label: 'Checkpoint', value: 'all', options: [['all', 'All checkpoints'], ...CHECKPOINTS.map(c => [c.id, `${c.n}. ${c.title}`])], onChange: v => { f.cp = v; draw(); } }),
       select({ label: 'Assessment objective', value: 'all', options: [['all', 'All AOs'], ['AO1', 'AO1 knowledge'], ['AO2', 'AO2 application'], ['AO3', 'AO3 analysis/evaluation']], onChange: v => { f.ao = v; draw(); } }),
       select({ label: 'Course', value: f.sep ? 'sep' : 'comb', options: [['sep', 'Biology (separate science)'], ['comb', 'Combined Science (hide Biology-only)']], onChange: v => { f.sep = v === 'sep'; app.state.sepScience = f.sep; app.saveProgress(); draw(); } })),
-    summary, list, h('h3', {}, 'Extended responses (6 marks)'), extendedList(app));
+    summary, list, h('h3', {}, 'Extended responses (levels-marked, self-assessed)'), extendedList(app));
 }
 
 export function checkpointChallenge(cpId, app) {
@@ -102,13 +102,15 @@ export function extendedResponse(id, app) {
   const lvlOut = h('p', { class: 'feedback', 'aria-live': 'polite' });
   const suggest = () => {
     const n = checks.filter(c => c.querySelector('input').checked).length;
-    const lv = n >= 5 ? 3 : n >= 3 ? 2 : n >= 1 ? 1 : 0;
+    const top = Math.max(...e.levels.map(l => l.level)); const frac = n / e.indicative.length;
+    const lv = n === 0 ? 0 : Math.max(1, Math.min(top, Math.ceil(frac * top + 0.0001)));
     lvlOut.textContent = `You ticked ${n} indicative points. That suggests Level ${lv} (${e.levels.find(l => l.level === lv).marks} marks) — but levels also depend on how well ideas are linked and explained. Read the descriptors and choose your level below.`;
     return lv;
   };
   checks.forEach(c => c.querySelector('input').addEventListener('change', suggest));
   const lvSel = select({ label: 'My self-assessed level', value: saved.level ?? '', options: [['', 'Choose…'], ...e.levels.map(l => [l.level, `Level ${l.level} (${l.marks} marks)`])], onChange: v => { app.state.er[id] = { ...(app.state.er[id] || {}), level: +v, points: checks.map((c, i) => c.querySelector('input').checked ? i : -1).filter(i => i >= 0) }; app.saveProgress(); } });
-  const dataFig = e.data?.type === 'limiting' ? graphFigure({ title: 'Rate of photosynthesis against light intensity (data for the question)', xLabel: 'Light intensity (arbitrary units)', yLabel: 'Rate (arbitrary units)', yMin: 0, xMin: 0, xMax: 100, series: [{ name: 'A: 0.04% CO₂, 20 °C', points: [0, 10, 20, 30, 40, 50, 60, 80, 100].map(x => [x, +(20 * (1 - Math.exp(-x / 12))).toFixed(1)]), line: true }, { name: 'B: 0.1% CO₂, 20 °C', points: [0, 10, 20, 30, 40, 50, 60, 80, 100].map(x => [x, +(45 * (1 - Math.exp(-x / 27))).toFixed(1)]), line: true }] }, h) : null;
+  const dataFig = e.id === 'er-reaction-eval' ? table('Student A results (ruler-drop distance / cm)', ['', 'Drop 1', 'Drop 2', 'Drop 3', 'Drop 4', 'Drop 5', 'Mean'], [['Before drink', '16', '15', '17', '14', '14', '15.2'], ['20 min after', '13', '12', '14', '13', '12', '12.8']])
+    : e.id === 'er-glucose' ? graphFigure({ title: 'Blood glucose after a meal (simulated data from the body model)', xLabel: 'Time after meal (min)', yLabel: 'Blood glucose (mmol/dm³)', yMin: 0, xMin: 0, xMax: 240, series: [{ name: 'Person without diabetes', points: [[0, 5.0], [15, 7.4], [30, 8.0], [60, 6.9], [90, 6.0], [120, 5.5], [180, 5.1], [240, 5.0]], line: true }, { name: 'Person with untreated Type 1 diabetes', points: [[0, 9.0], [15, 12.0], [30, 14.5], [60, 17.5], [90, 18.6], [120, 18.9], [180, 18.4], [240, 17.6]], line: true, dash: true }] }, h) : null;
   return h('div', { class: 'er' },
     h('p', { class: 'qtags' }, h('span', { class: 'tag' }, e.command), h('span', { class: 'tag' }, e.marks + ' marks'), ...Object.entries(e.ao).map(([k, v]) => h('span', { class: 'tag ghost' }, `${k}: ${v}`)), e.tier === 'H' ? h('span', { class: 'tag ht' }, 'Higher Tier') : null, e.sep ? h('span', { class: 'tag sep' }, 'Biology only') : null),
     h('p', { class: 'lead' }, e.question), dataFig,
@@ -127,16 +129,16 @@ export function extendedResponse(id, app) {
 /* ───────── Maths skills: generated items with worked solutions */
 const rnd = (a, b, dp = 0) => +(a + Math.random() * (b - a)).toFixed(dp);
 export const MATHS = {
-  mean: { label: 'Calculating a mean', gen: () => { const v = [rnd(18, 30), rnd(18, 30), rnd(18, 30)]; const m = v.reduce((a, b) => a + b) / 3; return { q: `Bubble counts per minute were ${v.join(', ')}. Calculate the mean to 1 decimal place.`, a: +m.toFixed(1), tol: 0.06, unit: 'bubbles/min', work: `(${v.join(' + ')}) ÷ 3 = ${m.toFixed(1)}` }; } },
-  rate: { label: 'Rate (compound measure)', gen: () => { const d = rnd(12, 60), t = [2, 4, 5, 10][rnd(0, 3)]; return { q: `A potometer bubble moved ${d} mm in ${t} minutes. Calculate the rate of water uptake in mm/min.`, a: +(d / t).toFixed(2), tol: 0.011, unit: 'mm/min', work: `rate = distance ÷ time = ${d} ÷ ${t} = ${(d / t).toFixed(2)} mm/min` }; } },
-  percent: { label: 'Percentage change', gen: () => { const a = rnd(20, 60), b = rnd(10, 80); const p = (b - a) / a * 100; return { q: `The mass of a seedling changed from ${a} mg to ${b} mg. Calculate the percentage change to 1 decimal place (use − for a decrease).`, a: +p.toFixed(1), tol: 0.06, unit: '%', work: `(${b} − ${a}) ÷ ${a} × 100 = ${p.toFixed(1)}%` }; } },
-  ratio: { label: 'Ratios', gen: () => { const lo = rnd(150, 300), up = rnd(30, 90); return { q: `A leaf has ${lo} stomata/mm² on the lower surface and ${up} on the upper surface. Express lower : upper as x : 1 (1 d.p.).`, a: +(lo / up).toFixed(1), tol: 0.06, unit: ': 1', work: `${lo} ÷ ${up} = ${(lo / up).toFixed(1)}, so ${(lo / up).toFixed(1)} : 1` }; } },
-  sav: { label: 'Surface area : volume', gen: () => { const s = rnd(2, 6); const sa = 6 * s * s, v = s ** 3; return { q: `A cube-shaped cell has sides of ${s} µm. Calculate its surface area : volume ratio as x : 1 (2 d.p.).`, a: +(sa / v).toFixed(2), tol: 0.006, unit: ': 1', work: `SA = 6 × ${s}² = ${sa} µm²; V = ${s}³ = ${v} µm³; ratio = ${sa} ÷ ${v} = ${(sa / v).toFixed(2)} : 1` }; } },
-  magnification: { label: 'Magnification', gen: () => { const img = rnd(15, 60), mag = [100, 200, 400, 1000][rnd(0, 3)]; const real = img / mag * 1000; return { q: `A chloroplast in a micrograph is ${img} mm long at ×${mag}. Calculate its real length in µm (1 d.p.).`, a: +real.toFixed(1), tol: 0.06, unit: 'µm', work: `real size = image ÷ magnification = ${img} mm ÷ ${mag} = ${(img / mag).toFixed(4)} mm = ${real.toFixed(1)} µm` }; } },
-  units: { label: 'Unit conversion', gen: () => { const mm = rnd(0.01, 0.5, 3); return { q: `Convert ${mm} mm into micrometres (µm).`, a: +(mm * 1000).toFixed(1), tol: 0.06, unit: 'µm', work: `1 mm = 1000 µm, so ${mm} × 1000 = ${(mm * 1000).toFixed(1)} µm` }; } },
-  density: { label: 'Stomatal density', gen: () => { const n = rnd(5, 40), area = [0.1, 0.125, 0.2, 0.25][rnd(0, 3)]; return { q: `${n} stomata were counted in a field of view of area ${area} mm². Calculate the stomatal density per mm².`, a: +(n / area).toFixed(1), tol: 0.06, unit: 'per mm²', work: `${n} ÷ ${area} = ${(n / area).toFixed(1)} per mm²` }; } },
-  inverse: { label: 'Inverse square law (HT)', ht: true, gen: () => { const d1 = [10, 20][rnd(0, 1)], d2 = [15, 25, 30, 40, 50][rnd(0, 4)]; const r = (d1 / d2) ** 2 * 100; return { q: `Light intensity is 100 units at ${d1} cm. Calculate the intensity at ${d2} cm (1 d.p.).`, a: +r.toFixed(1), tol: 0.06, unit: 'units', work: `I ∝ 1/d²: 100 × (${d1}/${d2})² = ${r.toFixed(1)} units` }; } },
-  profit: { label: 'Greenhouse profit (HT)', ht: true, gen: () => { const kg = rnd(200, 800), price = [1.2, 1.5, 1.8, 2][rnd(0, 3)], cost = rnd(300, 1200); const p = kg * price - cost; return { q: `Extra lighting costs £${cost} per week and increases yield by ${kg} kg. Tomatoes sell for £${price.toFixed(2)}/kg. Calculate the change in profit per week (£, negative for a loss).`, a: +p.toFixed(2), tol: 0.6, unit: '£', work: `extra income = ${kg} × £${price.toFixed(2)} = £${(kg * price).toFixed(2)}; change = £${(kg * price).toFixed(2)} − £${cost} = £${p.toFixed(2)}` }; } }
+  ruler: { label: 'Ruler drop: distance → reaction time', gen: () => { const d = rnd(8, 30, 1); const t = timeFromDistance(d); return { q: `A ruler was caught after falling ${d} cm. Use t = √(2d ÷ g), g = ${G} m/s², to calculate the reaction time in s (3 d.p.).`, a: +t.toFixed(3), tol: 0.0011, unit: 's', work: `d = ${d} cm = ${(d / 100).toFixed(3)} m; t = √(2 × ${(d / 100).toFixed(3)} ÷ ${G}) = ${t.toFixed(3)} s` }; } },
+  mean: { label: 'Mean, excluding an anomaly', gen: () => { const v = [rnd(11, 19), rnd(11, 19), rnd(11, 19), rnd(11, 19)]; const anom = rnd(30, 38); const all = [...v.slice(0, 2), anom, ...v.slice(2)]; const m = v.reduce((a, b) => a + b) / 4; return { q: `Ruler-drop distances were ${all.join(', ')} cm. Identify the anomaly, then calculate the mean of the remaining results (1 d.p.).`, a: +m.toFixed(1), tol: 0.06, unit: 'cm', work: `${anom} cm is anomalous; (${v.join(' + ')}) ÷ 4 = ${m.toFixed(1)} cm` }; } },
+  range: { label: 'Range and uncertainty', gen: () => { const v = [rnd(150, 260), rnd(150, 260), rnd(150, 260), rnd(150, 260)]; const r = Math.max(...v) - Math.min(...v); return { q: `Online reaction times were ${v.join(', ')} ms. The uncertainty is often given as ± half the range. Calculate it in ms.`, a: r / 2, tol: 0.51, unit: 'ms', work: `range = ${Math.max(...v)} − ${Math.min(...v)} = ${r} ms; ± ${r} ÷ 2 = ± ${r / 2} ms` }; } },
+  percent: { label: 'Percentage change', gen: () => { const a = rnd(180, 260), b = rnd(160, 320); const p = (b - a) / a * 100; return { q: `Mean reaction time changed from ${a} ms to ${b} ms. Calculate the percentage change to 1 decimal place (use − for a decrease).`, a: +p.toFixed(1), tol: 0.06, unit: '%', work: `(${b} − ${a}) ÷ ${a} × 100 = ${p.toFixed(1)}%` }; } },
+  rate: { label: 'Rate of change of blood glucose', gen: () => { const a = rnd(4.5, 5.5, 1), b = rnd(7.0, 9.5, 1), t = [15, 20, 30, 40][rnd(0, 3)]; const r = (b - a) / t; return { q: `Blood glucose rose from ${a} to ${b} mmol/dm³ in ${t} min. Calculate the mean rate of increase in mmol/dm³ per min (3 d.p.).`, a: +r.toFixed(3), tol: 0.0011, unit: 'mmol/dm³ per min', work: `(${b} − ${a}) ÷ ${t} = ${r.toFixed(3)} mmol/dm³ per min` }; } },
+  speed: { label: 'Impulse speed', gen: () => { const d = rnd(0.5, 1.2, 2), ms = rnd(8, 25); const v = d / (ms / 1000); return { q: `An impulse travels ${d} m along a motor neurone in ${ms} ms. Calculate its speed in m/s (1 d.p.).`, a: +v.toFixed(1), tol: 0.06, unit: 'm/s', work: `${ms} ms = ${ms / 1000} s; speed = ${d} ÷ ${ms / 1000} = ${v.toFixed(1)} m/s` }; } },
+  units: { label: 'Units: ms and s', gen: () => { const s2 = rnd(0.12, 0.45, 3); return { q: `Convert a reaction time of ${s2} s into milliseconds.`, a: Math.round(s2 * 1000), tol: 0.6, unit: 'ms', work: `1 s = 1000 ms, so ${s2} × 1000 = ${Math.round(s2 * 1000)} ms` }; } },
+  standard: { label: 'Standard form', gen: () => { const um = rnd(2, 9) * 10 ** rnd(0, 1); const exp = um >= 10 ? -5 : -6; const man = um / (um >= 10 ? 10 : 1); return { q: `A neurone cell body is ${um} µm across. Write this in metres in standard form, a × 10^${exp} m. Enter a.`, a: +man.toFixed(2), tol: 0.006, unit: `× 10^${exp} m`, work: `1 µm = 10⁻⁶ m, so ${um} µm = ${um} × 10⁻⁶ m = ${man} × 10^${exp} m` }; } },
+  graph: { label: 'Reading a hormone graph', gen: () => { const peak = rnd(12, 16), base = rnd(5, 15), top = rnd(60, 90); return { q: `On a fictional LH graph, LH is ${base} units on day ${peak - 3} and ${top} units on day ${peak}. Calculate how many times greater the day-${peak} value is (1 d.p.).`, a: +(top / base).toFixed(1), tol: 0.06, unit: '×', work: `${top} ÷ ${base} = ${(top / base).toFixed(1)} times` }; } },
+  rearrange: { label: 'Rearranging t = √(2d/g) (HT)', ht: true, gen: () => { const ms = rnd(150, 260); const d = distanceFromTime(ms / 1000); return { q: `A person’s reaction time is ${ms} ms. Rearrange t = √(2d ÷ g) to calculate how far the ruler falls, in cm (1 d.p.). g = ${G} m/s².`, a: +d.toFixed(1), tol: 0.06, unit: 'cm', work: `d = g t² ÷ 2 = ${G} × ${(ms / 1000).toFixed(3)}² ÷ 2 = ${(d / 100).toFixed(4)} m = ${d.toFixed(1)} cm` }; } }
 };
 export function mathsPractice(app) {
   const wrap = h('div', { class: 'maths' });
@@ -152,5 +154,5 @@ export function mathsPractice(app) {
     };
     fresh(); wrap.append(box);
   }
-  return h('div', {}, h('p', {}, 'Practise the maths skills used in this topic. Each “New numbers” button generates a fresh question with a worked solution.'), wrap);
+  return h('div', {}, h('p', {}, 'Practise the maths skills used in this topic: reaction-time calculations, means, ranges, percentage change, rates and graph reading. Each “New numbers” button generates a fresh question with a worked solution.'), wrap);
 }

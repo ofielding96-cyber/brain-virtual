@@ -20,8 +20,8 @@ Object.assign(LABS, {
   glossary: { title: 'Glossary', kind: 'tool', render: glossaryView },
   misconceptions: { title: 'Misconception checker', kind: 'tool', wide: true, render: misconceptionView },
   curriculum: { title: 'Curriculum filter: AQA GCSE Biology 8461', kind: 'tool', wide: true, render: curriculumView },
-  practicals: { title: 'Investigations', kind: 'tool', render: app => h('div', {}, h('p', {}, 'Six full investigations: objective, prediction, variables, method, experiment, results, calculations, graph, conclusion, evaluation and feedback.'),
-    h('ul', { class: 'lab-list' }, Object.entries(INVESTIGATIONS).filter(([, v]) => v.levelTag !== 'Higher Tier' || app.pathway === 'higher' || app.pathway === 'advanced').map(([k, v]) => h('li', {}, h('button', { class: 'btn ghost', onclick: () => app.openLab(k) }, v.title, app.state.labs[k] ? ' ✓' : ''))))) }
+  practicals: { title: 'Investigations', kind: 'tool', render: app => h('div', {}, h('p', {}, 'Six full investigations, including Required Practical 7: objective, prediction, variables, method, experiment, results, calculations, graph, conclusion, evaluation and feedback. Each saves to your field journal.'),
+    h('ul', { class: 'lab-list' }, Object.entries(INVESTIGATIONS).filter(([, v]) => v.levelTag !== 'Higher Tier' || app.pathway === 'higher' || app.pathway === 'advanced').filter(([, v]) => !v.sep || app.state.sepScience !== false).map(([k, v]) => h('li', {}, h('button', { class: 'btn ghost', onclick: () => app.openLab(k) }, v.title, app.state.labs[k] ? ' ✓' : ''))))) }
 });
 export function resolveLab(id) {
   if (LABS[id]) return LABS[id];
@@ -31,3 +31,5 @@ export function resolveLab(id) {
   if (kind === 'q') { const q = questionById(arg); if (q) return { title: 'Practice question', kind: 'assessment', render: app => questionView(arg, app) }; }
   return null;
 }
+
+export const LAB_IDS = Object.keys(LABS);

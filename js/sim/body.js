@@ -55,7 +55,7 @@ function step1(s, I, h) {
   const gcgTarget = 0.25 + Math.max(0, 5.0 - G) * 0.9 + ex * 0.35 + s.adrenaline * 0.2;
   s.insulin = reg ? relax(s.insulin, insTarget, 0.12, h) : relax(s.insulin, 0.25, 0.12, h);
   s.glucagon = reg ? relax(s.glucagon, gcgTarget, 0.1, h) : relax(s.glucagon, 0.25, 0.1, h);
-  const sensitivity = I.diabetes === 'type2' ? 0.3 : 1;                 // insulin resistance
+  const sensitivity = I.diabetes === 'type2' ? (I.sensitivity ?? 0.3) : 1;   // insulin resistance (optional override for more severe cases)
   const insEff = Math.max(0, s.insulin - 0.2) * sensitivity;
   const basal = 0.022 * (0.8 + 0.2 * s.metabolicRate) * (G > 2 ? 1 : G / 2);                 // brain and other tissues (mmol/L per min)
   const insUptake = insEff * Math.max(0, G - 3.2) * 0.05;               // insulin-stimulated uptake into muscle and liver

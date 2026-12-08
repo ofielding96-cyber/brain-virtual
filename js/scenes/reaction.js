@@ -8,9 +8,8 @@
  */
 import { THREE, V, bioMat, canvasTexture, backdrop, lightRig, anchors, labelSprite, clamp, RoundedBoxGeometry } from './common.js';
 
-export const G = 9.81;
-export const distanceFromTime = tSec => 0.5 * G * tSec * tSec * 100;          // cm
-export const timeFromDistance = dCm => Math.sqrt((2 * dCm / 100) / G);        // s
+import { G, distanceFromTime, timeFromDistance } from '../sim/ruler.js';
+export { G, distanceFromTime, timeFromDistance };
 
 export function buildReaction({ quality = 'high' } = {}) {
   const group = new THREE.Group();

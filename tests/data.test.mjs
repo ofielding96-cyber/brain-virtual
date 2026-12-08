@@ -26,13 +26,13 @@ const { QUESTIONS, EXTENDED, aoSummary } = await import('../js/data/questions.js
 for (const s of STOPS) for (const t of s.terms || []) if (!GLOSSARY[t]) err(`${s.id}: glossary term ${t}`);
 for (const [k, g] of Object.entries(GLOSSARY)) if (!g.word || !g.syl || !g.def) err('glossary ' + k);
 const labIds = new Set(STOPS.flatMap(s => [s.lab, ...(s.labs || []), ...(s.hotspots || []).map(h => h.lab)]).filter(Boolean));
-let LAB_REGISTRY = null; try { LAB_REGISTRY = (await import('../js/labs/registry.js')).LAB_IDS; } catch { /* registry optional until labs exist */ }
+let LAB_REGISTRY = null; LAB_REGISTRY = (await import('../js/labs/index.js')).LAB_IDS;
 if (LAB_REGISTRY) for (const l of labIds) if (!LAB_REGISTRY.includes(l)) err('lab not registered: ' + l);
 const qIds = new Set([...QUESTIONS, ...EXTENDED].map(q => q.id));
 if (qIds.size !== QUESTIONS.length + EXTENDED.length) err('duplicate question id');
 if (MISCONCEPTIONS.length !== 29) err('misconceptions: ' + MISCONCEPTIONS.length);
 const mIds = new Set(MISCONCEPTIONS.map(m => m.id));
-for (const m of MISCONCEPTIONS) for (const l of m.links) if (!ids.has(l) && !qIds.has(l) && !labIds.has(l)) err(`${m.id}: link ${l}`);
+for (const m of MISCONCEPTIONS) for (const l of m.links) if (!ids.has(l) && !qIds.has(l) && !LAB_REGISTRY.includes(l)) err(`${m.id}: link ${l}`);
 for (const s of STOPS) for (const x of [s, ...(s.hotspots || [])]) for (const m of x.misconceptions || []) if (!mIds.has(m)) err(`${x.id}: misconception ${m}`);
 for (const q of QUESTIONS) { for (const m of q.misconceptions || []) if (!mIds.has(m)) err(`${q.id}: misconception ${m}`); if (q.type === 'mcq' && !(q.answer >= 0 && q.answer < q.options.length)) err(q.id + ' answer'); }
 for (const id of ['er-reflex', 'er-synapse', 'er-accommodation', 'er-glucose', 'er-temperature', 'er-cycle', 'er-reaction-eval']) if (!qIds.has(id)) err('missing extended ' + id);

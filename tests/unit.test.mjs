@@ -11,8 +11,9 @@ import { hormones, ovary, series } from '../js/sim/cycle.js';
 let pass = 0, fail = 0; const results = [];
 function test(name, fn) { try { fn(); pass++; results.push(['✓', name]); } catch (e) { fail++; results.push(['✗', name + ' — ' + e.message]); } }
 const run = (over = {}, inputs = {}, minutes = 240, events = []) => { const s = createBody(over); const peak = { glucose: s.glucose, temp: s.temp }; for (let m = 0; m < minutes; m++) { for (const [t, e] of events) if (t === m) bodyEvent(s, e); stepBody(s, { ...DEFAULT_INPUTS, ...inputs }, 1); peak.glucose = Math.max(peak.glucose, s.glucose); peak.temp = Math.max(peak.temp, s.temp); } return { s, peak }; };
-// the shared app uses the model without importing the scene, so keep a local copy of the ruler-drop equations
-const G = 9.81, dist = t => 0.5 * G * t * t * 100, time = d => Math.sqrt(2 * d / 100 / G);
+import { G, distanceFromTime as dist, timeFromDistance as time } from '../js/sim/ruler.js';
+import { createRunner } from '../js/sim/runner.js';
+import { lensBlur, coolingTemp, rulerCatch, glucoseTrace } from '../js/labs/investigations.js';
 
 /* ── optics */
 test('normal eye: distant object focused on the retina (relaxed lens)', () => { const o = eyeOptics({ condition: 'normal', distanceM: 1000 }); assert.ok(o.inFocus, 'blur ' + o.blurMm); assert.ok(Math.abs(o.Pl - PL0) < 0.2, 'lens relaxed'); });
@@ -59,7 +60,16 @@ test('cycle length scaling: ovulation later in a 35-day cycle', () => { const l3
 
 /* ── reaction time */
 test('ruler drop: t = √(2d/g): 20.0 cm → 0.202 s', () => { assert.ok(Math.abs(time(20) - 0.2019) < 0.0005, time(20)); });
+test('ruler drop: g = 9.81 m/s²', () => { assert.equal(G, 9.81); });
 test('ruler drop: inverse — 0.25 s → 30.7 cm', () => { assert.ok(Math.abs(dist(0.25) - 30.66) < 0.05, dist(0.25)); });
+
+/* ── investigations and shared runner */
+test('lens lab: myopia blurs distance, concave corrects it, convex makes it worse', () => { const n = lensBlur('myopia', 6).blurMm, c = lensBlur('myopia', 6, 'concave').blurMm, v = lensBlur('myopia', 6, 'convex').blurMm; assert.ok(n > 0.1 && c < 0.02 && v > n, [n, c, v]); assert.equal(lensBlur('myopia', 6).rel, 'in front of'); });
+test('lens lab: hyperopia blurs near, convex corrects it; focus behind retina', () => { const n = lensBlur('hyperopia', 0.25), c = lensBlur('hyperopia', 0.25, 'convex'); assert.ok(n.blurMm > 0.1 && c.blurMm < 0.03, [n.blurMm, c.blurMm]); assert.equal(n.rel, 'behind'); });
+test('thermo lab: wet towel cools faster than dry; matches question data (49 °C vs 41 °C at 10 min)', () => { assert.ok(Math.abs(coolingTemp('Dry paper towel', 10) - 49) < 0.3 && Math.abs(coolingTemp('Wet paper towel', 10) - 41) < 0.3); });
+test('RP7: distraction increases distance; every noiseless catch is on a 30 cm ruler, read to 0.5 cm', () => { const z = () => 0, r = () => 0.5; const a = rulerCatch('Dominant hand', 20, z, r), b = rulerCatch('Distracted (counting backwards)', 20, z, r); assert.ok(b.dCm > a.dCm && !b.missed && (a.dCm * 2) % 1 === 0, [a.dCm, b.dCm]); });
+test('glucose data: Type 1 has little insulin and highest glucose; Type 2 has high insulin and high glucose at 60 min', () => { const A = glucoseTrace('none')[60], B = glucoseTrace('type1')[60], C = glucoseTrace('type2')[60]; assert.ok(B.insulin < 0.1 && B.glucose > C.glucose && C.glucose > A.glucose && C.insulin > A.insulin, JSON.stringify({ A, B, C })); });
+test('shared runner: meal raises glucose; subscribers are notified; reset restores baseline', () => { const R = createRunner({ rate: 10 }); let n = 0; R.subscribe(() => n++); R.event('meal', 75); R.advance(30); assert.ok(R.s.glucose > 6.5 && n > 0, R.s.glucose); R.reset(); assert.ok(Math.abs(R.s.glucose - 5) < 0.01); });
 
 for (const [m, n] of results) console.log(m, n);
 console.log(`\n${pass} passed, ${fail} failed`);

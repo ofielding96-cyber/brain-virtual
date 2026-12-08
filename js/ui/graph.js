@@ -4,7 +4,7 @@
  */
 const MARKERS = ['circle', 'square', 'triangle', 'diamond', 'cross'];
 const DASHES = [[], [7, 4], [2, 3], [10, 3, 2, 3], [4, 4]];
-export const SERIES_COLOURS = ['#1b6e3a', '#b8461b', '#1f5fa8', '#7a3da0', '#8a6d00'];
+export const SERIES_COLOURS = ['#3a4fd0', '#b8461b', '#0f7a6a', '#8a3da0', '#8a6d00'];
 
 function niceStep(range, target = 5) {
   const raw = range / target, mag = Math.pow(10, Math.floor(Math.log10(raw || 1)));
@@ -66,8 +66,9 @@ export function drawGraph(canvas, opts) {
       pts.forEach((p, k) => k ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.stroke(); ctx.setLineDash([]);
     }
     if (s.errors) { ctx.lineWidth = 1.2; s.points.forEach((p, k) => { const e = s.errors[k]; if (!e) return; ctx.beginPath(); ctx.moveTo(X(p[0]), Y(e[0])); ctx.lineTo(X(p[0]), Y(e[1])); ctx.moveTo(X(p[0]) - 4, Y(e[0])); ctx.lineTo(X(p[0]) + 4, Y(e[0])); ctx.moveTo(X(p[0]) - 4, Y(e[1])); ctx.lineTo(X(p[0]) + 4, Y(e[1])); ctx.stroke(); }); }
-    if (s.markers !== false) { ctx.lineWidth = 2; const m = s.marker || MARKERS[i % MARKERS.length]; s.points.forEach(p => { marker(ctx, m, X(p[0]), Y(p[1]), 4); m === 'cross' ? ctx.stroke() : ctx.fill(); }); }
+    if (s.markers !== false) { ctx.lineWidth = 2; const m = s.marker || MARKERS[i % MARKERS.length]; s.points.forEach((p, k) => { if (s.markEvery && k % s.markEvery) return; marker(ctx, m, X(p[0]), Y(p[1]), 4); m === 'cross' ? ctx.stroke() : ctx.fill(); }); }
   });
+  for (const v of opts.vlines || []) { ctx.strokeStyle = fg; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(X(v.x), T); ctx.lineTo(X(v.x), T + ph); ctx.stroke(); ctx.setLineDash([]); if (v.text) { ctx.fillStyle = fg; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(v.text, X(v.x) + 4, T + ph - 8); } }
   for (const a of opts.annotations || []) { ctx.fillStyle = fg; ctx.font = '11px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(a.text, X(a.x) + 5, Y(a.y) - 6); marker(ctx, 'circle', X(a.x), Y(a.y), 3); ctx.fill(); }
   ctx.restore();
   // legend (shape + dash + name)
@@ -130,7 +131,8 @@ export function describeGraph(opts) {
       const half = ys.slice(Math.floor(ys.length / 2)); const flat = Math.max(...half) - Math.min(...half) < 0.12 * Math.max(...ys);
       trend = flat && ys.length > 4 ? `increases, then levels off at about ${+last.toFixed(2)}` : 'increases';
     } else if (last < first * 0.95) trend = 'decreases'; else trend = 'stays roughly constant';
-    parts.push(`${s.name ? s.name + ': ' : ''}${trend}. Values: ${p.map(q => `(${+q[0].toFixed(2)}, ${+q[1].toFixed(2)})`).join(', ')}.`);
+    const shown = p.length > 24 ? p.filter((_, i) => i % Math.ceil(p.length / 12) === 0 || i === p.length - 1) : p;
+    parts.push(`${s.name ? s.name + ': ' : ''}${trend}. ${shown.length < p.length ? 'Sample values' : 'Values'}: ${shown.map(q => `(${+q[0].toFixed(2)}, ${+q[1].toFixed(2)})`).join(', ')}.`);
   }
   return parts.join(' ');
 }
