@@ -24,7 +24,7 @@ export const DEFAULT_INPUTS = { ambient: 21, exercise: 0, diabetes: 'none', regu
 export function createBody(over = {}) {
   return {
     t: 0,                         // minutes since start
-    gut: 0,                       // g of carbohydrate still to be absorbed
+    stomach: 0, gut: 0,           // g of carbohydrate in the stomach / small intestine (still to be absorbed)
     glucose: 5.0, insulin: 0.25, glucagon: 0.25, glycogenLiver: 80, glycogenMuscle: 300, urineGlucose: 0,
     temp: 37.0, dilation: 0, sweat: 0, shiver: 0, heatProduced: 1, heatLost: 1,
     trh: 1, tsh: 1, thyroxine: 1, metabolicRate: 1,
@@ -48,7 +48,8 @@ function step1(s, I, h) {
   const reg = I.regulation !== false;
   const ex = clamp(I.exercise, 0, 1);
   /* ── glucose */
-  const abs = s.gut * 0.03 * h; s.gut -= abs;                          // g absorbed this step
+  const emptied = s.stomach * 0.035 * h; s.stomach -= emptied; s.gut += emptied;   // stomach empties gradually
+  const abs = s.gut * 0.035 * h; s.gut -= abs;                          // g absorbed this step
   let G = s.glucose + abs * 0.37;                                        // 1 g in ≈ 15 L of body water ≈ 0.37 mmol/L
   const insTarget = I.diabetes === 'type1' ? 0.02 : 0.25 + Math.max(0, G - 5.0) * 0.55 * (I.diabetes === 'type2' ? 1.25 : 1);
   const gcgTarget = 0.25 + Math.max(0, 5.0 - G) * 0.9 + ex * 0.35 + s.adrenaline * 0.2;
@@ -103,8 +104,8 @@ function step1(s, I, h) {
 
 /** Events applied immediately (meal, drink, fright…). */
 export function bodyEvent(s, type, amount) {
-  if (type === 'meal') s.gut += amount ?? 75;                  // g carbohydrate
-  else if (type === 'sugaryDrink') s.gut += amount ?? 40;
+  if (type === 'meal') s.stomach += amount ?? 75;                  // g carbohydrate
+  else if (type === 'sugaryDrink') s.gut += amount ?? 40;   // sugar in a drink is absorbed quickly
   else if (type === 'insulinInjection') s.insulin += amount ?? 1.2;   // Type 1 treatment
   else if (type === 'fright') s.adrenaline = Math.min(3, s.adrenaline + (amount ?? 2.2));
   else if (type === 'drink') s.water = Math.min(1.2, s.water + (amount ?? 0.03));
