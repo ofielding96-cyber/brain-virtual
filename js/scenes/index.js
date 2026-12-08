@@ -6,6 +6,7 @@ export const ENVIRONMENTS = {
   brain: { module: './brain.js', fn: 'buildBrain', title: 'The brain: cerebral cortex, cerebellum and medulla', scale: 'organ', scaleBar: '5 cm', scaleUnits: 5 },
   body: { module: './body.js', fn: 'buildBody', title: 'The body\'s communication network: nervous and endocrine systems', scale: 'organism', scaleBar: '50 cm', scaleUnits: 5 },
   neurones: { module: './neurones.js', fn: 'buildNeurones', title: 'Sensory, relay and motor neurones in series', scale: 'cell', scaleBar: '50 µm (width; lengths not to scale)', scaleUnits: 5 },
+  skin: { module: './skin.js', fn: 'buildSkin', title: 'Skin: thermoregulation in action', scale: 'tissue', scaleBar: '0.2 mm', scaleUnits: 2 },
 };
 export async function loadEnvironment(id) {
   const e = ENVIRONMENTS[id]; if (!e) throw new Error('Unknown environment ' + id);
