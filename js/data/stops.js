@@ -484,7 +484,7 @@ export const STOPS = [
     ]
   },
   {
-    id: 'c8-diabetes', cp: 'cp8', title: 'Diabetes', env: 'glucose', view: 'islet', scale: 'organ', length: 'core', level: 'core', spec: ['4.5.3.2'],
+    id: 'c8-diabetes', cp: 'cp8', title: 'Diabetes', env: 'glucose', view: 'pancreas', scale: 'organ', length: 'core', level: 'core', spec: ['4.5.3.2'],
     text: {
       gcse: 'Type 1 diabetes is a disorder in which the pancreas fails to produce sufficient insulin. It is characterised by uncontrolled high blood glucose and is normally treated with insulin injections. In Type 2 diabetes the body cells no longer respond to insulin produced by the pancreas. A carbohydrate-controlled diet and an exercise regime are common treatments; obesity is a risk factor for Type 2 diabetes. Compare the graphs in the lab.',
       ks3: 'In diabetes, blood sugar is not controlled properly. In Type 1 the pancreas makes too little insulin; in Type 2 the body stops responding to insulin.'

@@ -40,7 +40,7 @@ export function buildIVF({ quality = 'high' } = {}) {
   const hFsh = new THREE.InstancedMesh(hormoneGeo, new THREE.MeshStandardMaterial({ color: PAL.fsh, emissive: PAL.fsh, emissiveIntensity: 0.45 }), 16), hLh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.13), new THREE.MeshStandardMaterial({ color: PAL.lh, emissive: PAL.lh, emissiveIntensity: 0.45 }), 12);
   hFsh.userData.pick = 'FSH given as a drug (symbolic marker)'; hLh.userData.pick = 'LH given as a drug (symbolic marker)'; s0.add(hFsh, hLh); [hFsh, hLh].forEach(m => m.frustumCulled = false);
   const hData = Array.from({ length: 28 }, () => ({ a: R() * Math.PI * 2, r: 2.8 + R() * 0.8, y: (R() - 0.5) * 2.4, w: 0.2 + R() * 0.3 }));
-  lab('FSH ◆ and LH ▲ given → several eggs mature', V(X[0], 2.7, 0));
+  lab('1 FSH ◆ + LH ▲: several eggs mature', V(X[0] + 1, 3.0, 0));
 
   /* 1 — egg collection: fine needle into a follicle; eggs into a dish */
   const s1 = station(1);
@@ -48,7 +48,7 @@ export function buildIVF({ quality = 'high' } = {}) {
   for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 10), new THREE.MeshStandardMaterial({ color: 0xfff2d8, transparent: true, opacity: 0.55, depthWrite: false })); f.position.set(-1.4 + i * 0.55, 1.2 + (i % 2 ? 0.35 : -0.3), 0.7); s1.add(f); }
   const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 4.2, 8), bioMat({ color: 0xd8dde8, metalness: 0.8, roughness: 0.25 })); needle.position.set(1.0, 0.35, 0.7); needle.rotation.z = 1.05; needle.userData.pick = 'fine needle: eggs collected'; s1.add(needle);
   dish(s1, -1.4); const collected = []; for (let i = 0; i < 5; i++) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), eggMat); e.position.set(-1.2 + i * 0.6, -1.32, (i % 2) * 0.5 - 0.2); e.userData.pick = 'collected eggs'; s1.add(e); collected.push(e); }
-  lab('Eggs collected', V(X[1], 2.9, 0));
+  lab('2 Eggs collected', V(X[1], 4.4, 0));
 
   /* 2 — fertilisation in a dish (magnified: an egg surrounded by sperm) */
   const s2 = station(2);
@@ -62,20 +62,20 @@ export function buildIVF({ quality = 'high' } = {}) {
   const heads = new THREE.InstancedMesh(headGeo, bioMat({ color: 0xdfe8ff, roughness: 0.4 }), NS), tails = new THREE.InstancedMesh(tailGeo, bioMat({ color: 0xdfe8ff }), NS);
   heads.userData.pick = tails.userData.pick = 'sperm from the father'; heads.frustumCulled = tails.frustumCulled = false; s2.add(heads, tails);
   const sp = Array.from({ length: NS }, (_, i) => { const d = V(R() - 0.5, R() - 0.5, R() - 0.5).normalize(); return { d, r: 2.2 + R() * 1.2, ph: R() * 6, w: 0.5 + R(), win: i === 0 }; });
-  lab('Fertilisation in the laboratory (magnified)', V(X[2], 2.9, 0));
+  lab('3 Fertilised in the lab (magnified)', V(X[2], 3.0, 0));
 
   /* 3 — embryo development: 2 → 4 → 8 cells → ball of cells */
   const s3 = station(3);
   dish(s3, -2.4);
   const embryos = [2, 4, 8, 16].map((n, k) => {
-    const g = new THREE.Group(); g.position.set(-2.7 + k * 1.8, 0.4, 0); s3.add(g);
+    const g = new THREE.Group(); g.position.set(-3.3 + k * 2.2, 0.4, 0); s3.add(g);
     const z = new THREE.Mesh(new THREE.SphereGeometry(0.66, 24, 16), zonaMat); g.add(z);
     const r = n <= 2 ? 0.34 : n <= 4 ? 0.28 : n <= 8 ? 0.22 : 0.17;
     const pts = n === 2 ? [V(-0.25, 0, 0), V(0.25, 0, 0)] : n === 4 ? [V(-0.22, -0.18, -0.1), V(0.22, -0.18, 0.1), V(-0.2, 0.2, 0.12), V(0.2, 0.2, -0.12)] : Array.from({ length: n }, (_, i) => { const y = 1 - 2 * (i + 0.5) / n, rr = Math.sqrt(1 - y * y), a = i * 2.39996; return V(Math.cos(a) * rr, y, Math.sin(a) * rr).multiplyScalar(n === 8 ? 0.27 : 0.36); });
     pts.forEach(p => { const c = new THREE.Mesh(blobGeo(r, { seg: 14, amp: 0.06, seed: p.x * 9 }), eggMat); c.position.copy(p); c.userData.pick = 'embryo cells (dividing)'; g.add(c); });
-    const l = labelSprite(n === 16 ? 'ball of cells' : `${n} cells`, { px: 0.02 }); l.position.set(0, -0.95, 0); g.add(l); return g;
+    const l = labelSprite(n === 16 ? 'ball of cells' : `${n} cells`, { px: 0.02 }); l.position.set(0, k % 2 ? -1.35 : -0.95, 0); g.add(l); return g;
   });
-  lab('Embryos develop — cells divide (magnified)', V(X[3], 2.9, 0));
+  lab('4 Embryos develop (magnified)', V(X[3], 4.4, 0));
 
   /* 4 — transfer into the uterus */
   const s4 = station(4);
@@ -83,7 +83,7 @@ export function buildIVF({ quality = 'high' } = {}) {
   const lin = new THREE.Mesh(blobGeo(1, { seg: 30, amp: 0.08, sx: 0.85, sy: 1.25, sz: 0.5, seed: 3 }), bioMat({ color: PAL.lining, roughness: 0.7, opacity: 0.85 })); lin.position.y = 1.0; lin.userData.pick = 'thick uterus lining'; s4.add(lin);
   const cath = new THREE.Mesh(new THREE.TubeGeometry(curve([V(0, -3.4, 0.4), V(0, -1.6, 0.35), V(0, -0.4, 0.3), V(0.1, 0.6, 0.3)]), 30, 0.07, 8, false), new THREE.MeshStandardMaterial({ color: 0xe8f4ff, transparent: true, opacity: 0.6, roughness: 0.2 })); cath.userData.pick = 'thin tube: embryo inserted into the uterus'; s4.add(cath);
   const emb4 = new THREE.Group(); { const z = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), zonaMat); emb4.add(z); for (let i = 0; i < 12; i++) { const y = 1 - 2 * (i + 0.5) / 12, rr = Math.sqrt(1 - y * y), a = i * 2.39996; const c = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), eggMat); c.position.set(Math.cos(a) * rr * 0.16, y * 0.16, Math.sin(a) * rr * 0.16); emb4.add(c); } } emb4.userData.pick = 'embryo (tiny ball of cells)'; s4.add(emb4);
-  lab('One or two embryos inserted into the uterus', V(X[4], 3.6, 0));
+  lab('5 1–2 embryos into uterus', V(X[4] - 0.5, 3.0, 0));
 
   /* animation */
   const M4 = new THREE.Matrix4(), P = V(), Q = new THREE.Quaternion(), Sc = V(1, 1, 1), up = V(0, 0, 1);
@@ -107,14 +107,14 @@ export function buildIVF({ quality = 'high' } = {}) {
     legend: [{ label: '◆ FSH  ▲ LH (given as drugs; symbolic)', color: PAL.fsh }, { label: 'Egg / embryo cells', color: 0xfff1e0 }, { label: 'Sperm', color: 0xdfe8ff }],
     legendNote: 'Stations are drawn at different magnifications. IVF is Higher Tier content.',
     views: {
-      overview: { pos: [0, 3, 38], target: [0, 0, 0], fov: 48 },
+      overview: { pos: [0, 2.6, 50], target: [0, 0.6, 0], fov: 48 },
       hormones: { pos: [X[0], 0.8, 9], target: [X[0], 0.2, 0], fov: 46 },
       collect: { pos: [X[1], 0.6, 9], target: [X[1], 0, 0], fov: 46 },
       fertilise: { pos: [X[2], 1.2, 8], target: [X[2], 0.4, 0], fov: 46 },
       embryo: { pos: [X[3], 1.2, 7.5], target: [X[3], 0.2, 0], fov: 46 },
       transfer: { pos: [X[4], 0.6, 9], target: [X[4], 0.2, 0], fov: 46 }
     },
-    anchors: anchors({ follicles: [X[0] + 1.2, 0.8, 1.2], hormones: [X[0] - 2.8, 1.0, 0.5], needle: [X[1] + 1.0, 0.6, 0.8], eggsDish: [X[1], -1.0, 0.6], egg: [X[2], 1.7, 0.6], sperm: [X[2] + 2.0, 0.6, 1.0], embryo2: [X[3] - 2.4, 1.2, 0.2], ball: [X[3] + 2.4, 1.2, 0.2], uterus: [X[4] + 1.2, 2.2, 0.4], catheter: [X[4], -1.6, 0.6] }),
+    anchors: anchors({ follicles: [X[0] + 1.2, 0.8, 1.2], hormones: [X[0] - 2.8, 1.0, 0.5], needle: [X[1] + 1.0, 0.6, 0.8], eggsDish: [X[1], -1.0, 0.6], egg: [X[2], 1.7, 0.6], sperm: [X[2] + 2.0, 0.6, 1.0], embryo2: [X[3] - 3.3, 1.2, 0.2], ball: [X[3] + 3.3, 1.2, 0.2], uterus: [X[4] + 1.2, 2.2, 0.4], catheter: [X[4], -1.6, 0.6] }),
     update(dt) { apply(dt); },
     setOption(k, v) { if (k === 'stage') S.stage = clamp(+v | 0, 0, 4); else if (k === 'playing') S.playing = !!v; apply(0); },
     getState() { const st = IVF_STAGES[S.stage]; return { stage: S.stage, stageId: st.id, stageName: st.name, text: st.text, view: st.id }; },
