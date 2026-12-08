@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Env viewer</title>
+<style>html,body{margin:0;height:100%;background:#111}#c{position:fixed;inset:0}#i{position:fixed;left:8px;top:8px;color:#fff;font:12px monospace;z-index:2}.lab{position:absolute;color:#fff;font:11px sans-serif;background:rgba(0,0,0,.55);padding:1px 4px;border-radius:3px;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none}</style></head>
+<body><div id="c"></div><div id="i"></div><div id="labels"></div>
+<script type="module">
+import { Engine } from '../js/core/engine.js';
+import { loadEnvironment } from '../js/scenes/index.js';
+const q = new URLSearchParams(location.search);
+const eng = new Engine(document.getElementById('c'), { quality: q.get('quality') || 'high' });
+const build = await loadEnvironment(q.get('env'));
+const env = await eng.setEnvironment(q.get('env'), build, {});
+const view = env.views[q.get('view') || 'overview'];
+eng.flyTo(view, 0);
+if (q.get('opt')) for (const kv of q.get('opt').split(',')) { const [k,v]=kv.split(':'); env.setOption?.(k, isNaN(+v)? (v==='true'?true:v==='false'?false:v) : +v); }
+const L = document.getElementById('labels');
+if (q.get('labels') !== '0') for (const [k, p] of Object.entries(env.anchors)) { const d = document.createElement('div'); d.className='lab'; d.textContent=k; L.appendChild(d); eng.onFrame(()=>{const s=eng.project(p); d.style.left=s.x+'px'; d.style.top=s.y+'px'; d.style.display=s.visible?'block':'none';}); }
+if (q.get('t')) { const tt=+q.get('t'); env.setOption?.('seek', tt); }
+setTimeout(()=>{ window.__state = env.getState?.(); const s = eng.stats(); document.getElementById('i').textContent = JSON.stringify(s); window.__stats = s; window.__ready = true; }, +(q.get('wait')||1500));
+</script></body></html>

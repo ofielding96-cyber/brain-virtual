@@ -1,0 +1,11 @@
+/** Environment registry: id → lazily loaded builder, HUD title, biological scale and scale bar. */
+export const ENVIRONMENTS = {
+  synapse: { module: './synapse.js', fn: 'buildSynapse', title: 'A synapse (cut-away): presynaptic terminal, cleft and postsynaptic neurone', scale: 'molecule', scaleBar: '0.5 µm', scaleUnits: 5 },
+  reflex: { module: './reflex.js', fn: 'buildReflex', title: 'The withdrawal reflex: receptor → sensory → relay → motor neurone → effector', scale: 'organ', scaleBar: '5 cm (arm)', scaleUnits: 2 },
+  eye: { module: './eye.js', fn: 'buildEye', title: 'The eye: structures, focusing and the pupil reflex', scale: 'organ', scaleBar: '10 mm', scaleUnits: 10 },
+  brain: { module: './brain.js', fn: 'buildBrain', title: 'The brain: cerebral cortex, cerebellum and medulla', scale: 'organ', scaleBar: '5 cm', scaleUnits: 5 },
+};
+export async function loadEnvironment(id) {
+  const e = ENVIRONMENTS[id]; if (!e) throw new Error('Unknown environment ' + id);
+  const mod = await import(e.module); return mod[e.fn];
+}
