@@ -9,6 +9,7 @@ export const ENVIRONMENTS = {
   skin: { module: './skin.js', fn: 'buildSkin', title: 'Skin: thermoregulation in action', scale: 'tissue', scaleBar: '0.2 mm', scaleUnits: 2 },
   glucose: { module: './glucose.js', fn: 'buildGlucose', title: 'Controlling blood glucose', scale: 'organ', scaleBar: 'not to scale', scaleUnits: 0 },
   reproduction: { module: './reproduction.js', fn: 'buildReproduction', title: 'Reproductive systems and the menstrual cycle', scale: 'organ', scaleBar: '1 cm', scaleUnits: 1 },
+  ivf: { module: './ivf.js', fn: 'buildIVF', title: 'IVF: treating infertility (HT)', scale: 'cell', scaleBar: 'not to scale', scaleUnits: 0 },
 };
 export async function loadEnvironment(id) {
   const e = ENVIRONMENTS[id]; if (!e) throw new Error('Unknown environment ' + id);
