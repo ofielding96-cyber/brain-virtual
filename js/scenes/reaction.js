@@ -6,7 +6,7 @@
  * Options: drop (reaction time in ms → releases and catches after that time), reset, slow (time scale, e.g. 0.25),
  *   hand ('dominant'|'non-dominant', label only), distraction (bool, label only).
  */
-import { THREE, V, bioMat, canvasTexture, backdrop, lightRig, anchors, labelSprite, clamp, RoundedBoxGeometry } from './common.js';
+import { THREE, V, bioMat, canvasTexture, backdrop, lightRig, anchors, labelSprite, setLabelText, clamp, RoundedBoxGeometry } from './common.js';
 
 import { G, distanceFromTime, timeFromDistance } from '../sim/ruler.js';
 export { G, distanceFromTime, timeFromDistance };
@@ -43,8 +43,8 @@ export function buildReaction({ quality = 'high' } = {}) {
   dropHand.userData.pick = 'partner releases the ruler without warning';
   // catch marker
   const marker = new THREE.Mesh(new THREE.BoxGeometry(5, 0.12, 0.6), new THREE.MeshBasicMaterial({ color: 0xff5a7a })); marker.visible = false; group.add(marker);
-  const resLab = labelSprite(' ', { px: 0.03 }); resLab.position.set(14, 24, 0); group.add(resLab); let resTxt = '';
-  const setText = t => { if (t === resTxt) return; resTxt = t; const n = labelSprite(t, { px: 0.03 }); resLab.material.map?.dispose(); resLab.material = n.material; resLab.scale.copy(n.scale); };
+  const resLab = labelSprite(' ', { kind: 'status' }); resLab.position.set(14, 24, 0); group.add(resLab); let resTxt = '';
+  const setText = t => { if (t === resTxt) return; resTxt = t; setLabelText(resLab, t); };
   const hint = labelSprite('Thumb and finger open, level with the zero mark', { px: 0.024 }); hint.position.set(-12, 4, 4); group.add(hint);
 
   function fingers(open) {

@@ -252,18 +252,20 @@ export function lightRig(group, { sky = 0xeef2ff, ground = 0x2a2040, intensity =
  * Text label sprite with a constant on-screen size (Renal Expedition V1.1 behaviour), depth-tested so it is hidden
  * behind tissue. Used sparingly: the main labels are the accessible HTML hotspots.
  */
-export function labelSprite(text, { color = '#ffffff', bg = 'rgba(12,16,40,0.82)', font = 28, px = 0.036, depthTest = true } = {}) {
-  const c = document.createElement('canvas'), ctx = c.getContext('2d');
-  ctx.font = `600 ${font}px system-ui, sans-serif`;
-  const w = Math.ceil(ctx.measureText(text).width) + 24; c.width = w; c.height = font + 18;
-  ctx.font = `600 ${font}px system-ui, sans-serif`;
-  ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, w, c.height, 10) : ctx.rect(0, 0, w, c.height); ctx.fill();
-  ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.fillText(text, 12, c.height / 2 + 1);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest, sizeAttenuation: false }));
-  s.scale.set(w / c.height * px, px, 1); s.userData.label = true; s.userData.labelText = text; s.renderOrder = 6;
-  return s;
+/**
+ * Label anchor. Since V1.1 labels are not drawn in WebGL: this returns an invisible Object3D carrying the text, and
+ * the app's LabelManager (js/ui/labels.js) draws every label in screen space so labels never overlap each other,
+ * the markers or the interface, and get leader lines when they have to move. `px` is ignored (kept for old calls).
+ * Options: bg (background colour), priority (higher = placed first), kind ('status' | 'title' | 'small').
+ */
+export function labelSprite(text, { bg = null, priority = 0, kind = null } = {}) {
+  const o = new THREE.Object3D();
+  o.userData.label = true; o.userData.labelText = text; o.userData.labelBg = bg; o.userData.labelPriority = priority + (kind === 'status' ? 20 : kind === 'title' ? 12 : 0);
+  o.userData.labelKind = kind;
+  return o;
 }
+/** Change a label's text (and optionally its background); the LabelManager notices and re-measures. */
+export function setLabelText(o, text, { bg } = {}) { o.userData.labelText = text; if (bg !== undefined) o.userData.labelBg = bg; }
 /** Arrow: shaft and cone. */
 export function arrow(from, to, color = 0xffffff, r = 0.05, opacity = 1) {
   const g = new THREE.Group(), d = to.clone().sub(from), L = d.length();

@@ -7,7 +7,7 @@
  * Options: day (1…length), length (cycle length, days), sex ('female'|'male'), playing, speed (days per second),
  *   contraception ('none'|'pill'|'progesterone'|'implant'|'condom'|'femaleCondom'|'diaphragm'|'iud'|'spermicide'|'sterilisation'|'abstinence').
  */
-import { THREE, V, PAL, bioMat, membraneMat, blobGeo, curve, varTubeGeo, latheShell, backdrop, lightRig, anchors, labelSprite, rng, approach, clamp } from './common.js';
+import { THREE, V, PAL, bioMat, membraneMat, blobGeo, curve, varTubeGeo, latheShell, backdrop, lightRig, anchors, labelSprite, setLabelText, rng, approach, clamp } from './common.js';
 import { hormones, ovary } from '../sim/cycle.js';
 
 import { CONTRACEPTION } from '../data/reproduction.js';
@@ -119,7 +119,7 @@ export function buildReproduction({ quality = 'high' } = {}) {
   const mLabels = [lab('Testis', V(-0.15, -2.95, 0.8), male), lab('Sperm duct', V(-0.95, 0.4, 0.8), male), lab('Prostate gland', V(1.45, 1.55, 0.3), male), lab('Urethra', V(1.2, 0.05, 0.3), male), lab('Penis', V(2.35, -1.6, 0.3), male), lab('Scrotum', V(-1.25, -2.4, 0.6), male), lab('Glands', V(-1.9, 2.0, 0.4), male), lab('Bladder', V(1.45, 3.4, 0.2), male)];
   let dayLab = null, dayTxt = '';
   const methodLab = labelSprite(' ', { px: 0.026 }); methodLab.position.set(0, -5.3, 0); group.add(methodLab); let methodTxt = '';
-  const setSprite = (spr, txt, y, bg) => { const nl = labelSprite(txt, { px: 0.028, bg }); spr.material.map?.dispose(); spr.material = nl.material; spr.scale.copy(nl.scale); };
+  const setSprite = (spr, txt, y, bg) => setLabelText(spr, txt, { bg: bg || null });
   dayLab = labelSprite(' ', { px: 0.03 }); dayLab.position.set(0, 4.6, 0); group.add(dayLab);
 
   /* update */

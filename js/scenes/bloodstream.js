@@ -5,7 +5,7 @@
  * Non-target cells have no matching receptors: the hormone passes by. Speed: slower than nerve impulses; effects last longer.
  * Options: hormone (key of HORMONES in body.js), playing.
  */
-import { THREE, V, PAL, bioMat, membraneMat, blobGeo, backdrop, lightRig, anchors, labelSprite, rng, clamp, approach } from './common.js';
+import { THREE, V, PAL, bioMat, membraneMat, blobGeo, backdrop, lightRig, anchors, labelSprite, setLabelText, rng, clamp, approach } from './common.js';
 
 const H = {
   adrenaline: { name: 'Adrenaline', color: PAL.adrenaline, geo: 'tetra', target: 'heart muscle cell', response: 'beats faster and harder' },
@@ -77,8 +77,8 @@ export function buildBloodstream({ quality = 'high' } = {}) {
     buildReceptors();
   }
   buildMarkers();
-  const titleLab = labelSprite(' ', { px: 0.03 }); titleLab.position.set(0, 4.3, 0); group.add(titleLab); let titleTxt = '';
-  const setTitle = t => { if (t === titleTxt) return; titleTxt = t; const n = labelSprite(t, { px: 0.03 }); titleLab.material.map?.dispose(); titleLab.material = n.material; titleLab.scale.copy(n.scale); };
+  const titleLab = labelSprite(' ', { kind: 'title' }); titleLab.position.set(0, 4.3, 0); group.add(titleLab); let titleTxt = '';
+  const setTitle = t => { if (t === titleTxt) return; titleTxt = t; setLabelText(titleLab, t); };
 
   const M4 = new THREE.Matrix4(), P = V(), Q = new THREE.Quaternion(), Sc = V(1, 1, 1);
   let T = 0;

@@ -9,7 +9,7 @@
  *   glucose (mmol/dm³), insulin, glucagon (relative, 0–~2), glycogenLiver (g, ~0–110), glycogenMuscle (g, ~0–400),
  *   gut (g carbohydrate still being absorbed), diabetes ('none'|'type1'|'type2'), playing.
  */
-import { THREE, V, PAL, bioMat, membraneMat, blobGeo, curve, striationTexture, backdrop, lightRig, anchors, labelSprite, arrow, rng, approach, clamp } from './common.js';
+import { THREE, V, PAL, bioMat, membraneMat, blobGeo, curve, striationTexture, backdrop, lightRig, anchors, labelSprite, setLabelText, arrow, rng, approach, clamp } from './common.js';
 
 export function buildGlucose({ quality = 'high' } = {}) {
   const low = quality === 'low';
@@ -113,7 +113,7 @@ export function buildGlucose({ quality = 'high' } = {}) {
     lab('Pancreas', V(-7.2, 7.6, -5)), lab('Islet (magnified)', V(-6.6, 4.95, 1.0)), lab('Liver', V(6.8, 8.4, -5.2)), lab('Liver cell (magnified)', V(5.6, 4.85, 1.0)),
     lab('Blood: glucose ⬡  insulin ◆  glucagon ▲', V(0, 2.0, 1.2)), lab('Muscle', V(6.0, -2.6, 0.9)), lab('Small intestine', V(-6.6, -6.4, 0.4)), lab('Body cells (respiration)', V(-0.5, -5.6, 0.4))
   ];
-  const statusLab = lab('', V(0, -7.3, 0), 0.03); let statusText = '';
+  const statusLab = labelSprite(' ', { kind: 'status' }); statusLab.position.set(0, -7.3, 0); let statusText = '';
 
   /* ── update */
   const M4 = new THREE.Matrix4(), P = V(), Q = new THREE.Quaternion(), Sc = V(1, 1, 1);
@@ -146,7 +146,7 @@ export function buildGlucose({ quality = 'high' } = {}) {
     insulinOut.visible = cur.insulin > 0.35 && !t1; glucagonOut.visible = cur.glucagon > 0.35;
     fromGut.visible = cur.gut > 2; toCells.visible = true;
     const txt = `Blood glucose ${cur.glucose.toFixed(1)} mmol/dm³ — ${cur.glucose < 3.5 ? 'LOW' : cur.glucose > 11 ? 'VERY HIGH' : cur.glucose > 8 ? 'HIGH' : 'normal range'}`;
-    if (txt !== statusText) { statusText = txt; const nl = labelSprite(txt, { px: 0.03, bg: cur.glucose > 8 || cur.glucose < 3.5 ? 'rgba(90,20,30,0.88)' : 'rgba(12,16,40,0.82)' }); nl.position.set(0, -7.3, 0); statusLab.material.map?.dispose(); statusLab.material = nl.material; statusLab.scale.copy(nl.scale); }
+    if (txt !== statusText) { statusText = txt; setLabelText(statusLab, txt, { bg: cur.glucose > 8 || cur.glucose < 3.5 ? 'rgba(90,20,30,0.92)' : null }); }
   }
   group.add(statusLab); apply(0);
 

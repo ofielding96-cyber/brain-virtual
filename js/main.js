@@ -21,6 +21,7 @@ import { resolveLab } from './labs/index.js';
 import { createRunner, PRESETS } from './sim/runner.js';
 import { describeBody } from './sim/body.js';
 import { timeFromDistance } from './sim/ruler.js';
+import { LabelManager } from './ui/labels.js';
 
 const params = new URLSearchParams(location.search);
 setLang(params.get('lang') || 'en');
@@ -44,7 +45,7 @@ let driveAcc = 0;
 body.subscribe(() => { const n = performance.now(); if (n - driveAcc > 200) { driveAcc = n; driveEnv(); } });
 
 /* ────────────────────────────── app object (API shared with labs) */
-let engine = null, env = null, envId = null, route = [], current = null, overrides = new Set(), markerEls = [], speaking = false, saveTimer = null;
+let engine = null, env = null, envId = null, route = [], current = null, overrides = new Set(), markerEls = [], speaking = false, saveTimer = null, labels = null;
 const app = {
   state, settings, body,
   get pathway() { return session.pathway || state.pathway; },
@@ -66,7 +67,7 @@ const app = {
   openLab, goto, openQuestion: id => openLab('q:' + id),
   setEnvOption(k, v) { if (!env?.setOption) return; overrides.add(k); env.setOption(k, v); },
   /** Labs push state into a scene, but only if that scene is the one on screen. */
-  envSet(name, opts) { if (envId !== name || !env?.setOption) return false; for (const [k, v] of Object.entries(opts)) { overrides.add(k); env.setOption(k, v); } return true; },
+  envSet(name, opts) { if (envId !== name || !env?.setOption) return false; if (name === 'skin' && 'preset' in opts) skinFollow = false; for (const [k, v] of Object.entries(opts)) { overrides.add(k); env.setOption(k, v); } return true; },
   envGet(name, key) { return envId === name ? env?.getState?.()[key] : undefined; },
   focusAnchor, gotoEnv: async id => { await showEnvironment(id, null); },
   say, highlightSpec
@@ -80,6 +81,8 @@ function applySettings() {
   b.toggle('large-text', !!settings.largeText); b.toggle('dyslexia', !!settings.dyslexia); b.toggle('no-labels', !settings.labels);
   if (engine) engine.reducedMotion = !!settings.reducedMotion;
   env?.setOption?.('labels', !!settings.labels);
+  if (labels) { labels.setEnabled(!!settings.labels); requestAnimationFrame(() => labels.measure()); }
+  const lt = document.getElementById('btn-labels'); if (lt) { lt.setAttribute('aria-pressed', settings.labels ? 'true' : 'false'); lt.querySelector('.tl').textContent = settings.labels ? 'Labels on' : 'Labels off'; }
   save('settings', settings);
 }
 applySettings();
@@ -126,7 +129,7 @@ async function showEnvironment(id, stop) {
         const k = e.maxDistance && d > e.maxDistance ? e.maxDistance / d : 1; return { ...v, pos: p.map((c, i) => v.target[i] + (c - v.target[i]) * k) }; };
       const built = await engine.setEnvironment(id, builder, {}, { entry });
       if (engine.envId !== id) return;
-      env = built; envId = id; overrides = new Set(); legend(env);
+      env = built; envId = id; overrides = new Set(); legend(env); labels?.setScene(env.group);
       env.setOption?.('labels', !!settings.labels);
     } catch (e) {
       console.error(e); $('#loading').textContent = 'This environment could not be loaded. The text and activities still work.'; return;
@@ -149,7 +152,12 @@ function updateHud(id, stop) {
   const E = ENVIRONMENTS[id];
   $('#env-title').textContent = E.title;
   const sc = stop?.scale || E.scale;
-  $('#ladder').replaceChildren(...SCALES.map(s => h('li', { class: s === sc ? 'on' : '', 'aria-current': s === sc ? 'true' : null }, SCALE_LABELS[s])));
+  const btnScale = $('#btn-scale'); if (btnScale) btnScale.querySelector('.tl').textContent = 'Scale: ' + SCALE_LABELS[sc];
+  $('#ladder').replaceChildren(...SCALES.map(s => {
+    const target = s === sc ? null : scaleTarget(s, stop);
+    return h('li', { class: s === sc ? 'on' : '' }, h('button', { 'aria-current': s === sc ? 'true' : null, disabled: s !== sc && !target ? true : null, title: target ? 'Go to: ' + target.title : s === sc ? 'Current scale' : 'No stop at this scale on your route',
+      onclick: () => { closeScaleMenu(); if (target) goto(target.id); } }, SCALE_LABELS[s]));
+  }));
   const sb = $('#scalebar'); sb.querySelector('.lab').textContent = E.scaleBar + ' (approx.)';
   if (env && engine) {
     const cam = engine.camera, dist = cam.position.distanceTo(engine.controls.target);
@@ -158,6 +166,15 @@ function updateHud(id, stop) {
   }
   const alt = $('#view-alt'); if (alt && stop) alt.textContent = `3D view: ${E.title}. ${stop.title}. Points of interest: ${visibleHotspots(stop).map(x => x.title).join('; ') || 'none'}. The text panel describes everything shown.`;
 }
+/** Nearest stop at a given scale: same checkpoint first, then anywhere on the route. */
+function scaleTarget(scale, stop) {
+  const pool = route.length ? route : STOPS; const i = Math.max(0, pool.findIndex(s => s.id === stop?.id));
+  const cands = pool.filter(s => s.scale === scale); if (!cands.length) return null;
+  const same = cands.filter(s => s.cp === stop?.cp); const list = same.length ? same : cands;
+  return list.reduce((a, b) => Math.abs(pool.indexOf(b) - i) < Math.abs(pool.indexOf(a) - i) ? b : a);
+}
+function closeScaleMenu() { const l = $('#ladder'), b = $('#btn-scale'); if (!l || l.hidden) return; l.hidden = true; b?.setAttribute('aria-expanded', 'false'); }
+function toggleScaleMenu() { const l = $('#ladder'), b = $('#btn-scale'); l.hidden = !l.hidden; b.setAttribute('aria-expanded', l.hidden ? 'false' : 'true'); if (!l.hidden) l.querySelector('button:not([disabled])')?.focus(); }
 function applyStopOptions(stop) {
   if (!env?.setOption || !stop.options) return;
   for (const [k, v] of Object.entries(stop.options)) env.setOption(k, k === 'playing' && settings.reducedMotion ? false : v);
@@ -185,17 +202,29 @@ function focusAnchor(name) {
   engine.flyTo({ pos: a.clone().add(dir.multiplyScalar(nd)).toArray(), target: a.toArray(), fov: cam.fov }, settings.reducedMotion ? 0 : 1.2);
 }
 
-/* ────────────────────────────── markers */
+/* ────────────────────────────── markers and labels */
+/** Rectangles (relative to the 3-D view) that labels must keep clear of: every HUD element that is showing. */
+function getHudRects() {
+  const view = $('.view'); if (!view) return []; const vr = view.getBoundingClientRect();
+  return [...view.querySelectorAll('.hud > *, #loading, #cinematic')].filter(e => !e.hidden && e.offsetParent !== null).map(e => {
+    const r = e.getBoundingClientRect(); return { x: r.left - vr.left, y: r.top - vr.top, w: r.width, h: r.height, hud: true };
+  }).filter(r => r.w > 0 && r.h > 0);
+}
 function visibleHotspots(stop) { return (stop.hotspots || []).filter(hs => session.mission || (hs.level || 'core') === (stop.level || 'core') || levelVisible(hs.level, app.pathway)); }
 function buildMarkers(stop) {
   const layer = $('#markers'); layer.replaceChildren(); markerEls = [];
   if (!env) return;
+  const hsl = [];
   visibleHotspots(stop).forEach((hs, i) => {
     const anchor = env.anchors?.[hs.anchor]; if (!anchor) return;
-    const b = h('button', { class: 'marker' + (state.hotspots[hs.id] ? ' seen' : ''), 'aria-label': `Point of interest ${i + 1}: ${hs.title}`, tabindex: '-1', onclick: () => openHotspot(stop, hs, true) },
-      h('span', { class: 'dot ' + hs.level, 'aria-hidden': 'true' }, i + 1), h('span', { class: 'lbl', 'aria-hidden': 'true' }, hs.title));
-    layer.append(b); markerEls.push({ el: b, anchor, id: hs.id });
+    const open = () => openHotspot(stop, hs, true);
+    const b = h('button', { class: 'marker' + (state.hotspots[hs.id] ? ' seen' : ''), 'aria-label': `Point of interest ${i + 1}: ${hs.title}`, tabindex: '-1', onclick: open },
+      h('span', { class: 'dot ' + hs.level, 'aria-hidden': 'true' }, i + 1));
+    const lbl = h('span', { class: 'lbl hs-lbl', 'aria-hidden': 'true', onclick: open }, hs.title);
+    layer.append(b, lbl); markerEls.push({ el: b, lbl, anchor, id: hs.id });
+    hsl.push({ id: hs.id, anchor, el: lbl, dot: b });
   });
+  labels?.setHotspots(hsl);
 }
 function updateMarkers() {
   if (!engine) return;
@@ -204,8 +233,9 @@ function updateMarkers() {
     const p = engine.project(m.anchor);
     const vis = p.visible && p.x > 8 && p.x < w - 8 && p.y > 8 && p.y < hgt - 8;
     m.el.style.display = vis ? '' : 'none';
-    if (vis) m.el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-14px, -50%)`, m.el.style.left = '0', m.el.style.top = '0';
+    if (vis) m.el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`, m.el.style.left = '0', m.el.style.top = '0';
   }
+  labels?.update(engine);
 }
 
 /* ────────────────────────────── panel */
@@ -407,7 +437,8 @@ function ivfControl(stop) {
 function openHotspot(stop, hs, fromMarker) {
   state.hotspots[hs.id] = Date.now(); app.saveProgressSoon();
   $$('#hs-list button').forEach(b => { const on = b.dataset.hs === hs.id; b.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) b.classList.add('seen'); });
-  markerEls.forEach(m => { m.el.classList.toggle('on', m.id === hs.id); if (m.id === hs.id) m.el.classList.add('seen'); });
+  markerEls.forEach(m => { m.el.classList.toggle('on', m.id === hs.id); m.lbl?.classList.toggle('on', m.id === hs.id); if (m.id === hs.id) m.el.classList.add('seen'); });
+  labels?.select(hs.id);
   const ins = $('#inspector'); if (!ins) return;
   const parts = [h('h4', { tabindex: '-1' }, hs.title), h('p', { class: 'crumb' }, ...levelTag(hs.level, hs.sep), ...(hs.spec || []).map(s => h('span', { class: 'tag ghost' }, s))), h('p', {}, hs.body)];
   if (hs.check) parts.push(miniCheck(hs));
@@ -442,7 +473,7 @@ async function goto(stopId, { fly = true } = {}) {
   current = stop.id; state.visited[stop.id] = Date.now();
   if (!session.mission) state.current = stop.id;
   app.saveProgress();
-  if (stop.env !== envId) { $('#markers').replaceChildren(); markerEls = []; }
+  if (stop.env !== envId) { $('#markers').replaceChildren(); markerEls = []; labels?.setHotspots([]); labels?.setScene(null); }
   overrides = new Set();
   renderPanel(stop.id); renderCpNav();
   const u = new URL(location.href); if (u.searchParams.get('stop') !== stop.id && !session.mission) { u.searchParams.set('stop', stop.id); history.replaceState(null, '', u); }
@@ -541,7 +572,7 @@ function toolsMenu() {
   });
   document.addEventListener('click', e => { if (!m.hidden && !m.contains(e.target) && !b.contains(e.target)) closeMenu(); });
 }
-const SHORTCUTS = [['N', 'Next stop'], ['P', 'Previous stop'], ['M', 'Route map'], ['J', 'Field journal'], ['G', 'Glossary'], ['S', 'Body simulator'], ['R', 'Read aloud / stop'], ['H', 'Jump to points of interest'], ['K', 'Pause / play animation and simulation'], ['1–9', 'Go to checkpoint'], ['V', 'Focus the 3D view; then arrow keys rotate and + / − zoom'], ['Esc', 'Close a dialog or menu'], ['?', 'This list']];
+const SHORTCUTS = [['N', 'Next stop'], ['P', 'Previous stop'], ['M', 'Route map'], ['L', 'Labels on / off'], ['J', 'Field journal'], ['G', 'Glossary'], ['S', 'Body simulator'], ['R', 'Read aloud / stop'], ['H', 'Jump to points of interest'], ['K', 'Pause / play animation and simulation'], ['1–9', 'Go to checkpoint'], ['V', 'Focus the 3D view; then arrow keys rotate and + / − zoom'], ['Esc', 'Close a dialog or menu'], ['?', 'This list']];
 function shortcutsDialog() { dialog({ title: t('shortcuts'), content: h('table', { class: 'data' }, h('tbody', {}, SHORTCUTS.map(([k, d]) => h('tr', {}, h('th', { scope: 'row' }, h('kbd', {}, k)), h('td', {}, d))))) }); }
 export function rendererInfo(renderer) {
   try { const gl = renderer.getContext(); const ext = gl.getExtension('WEBGL_debug_renderer_info'); const name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
@@ -561,7 +592,7 @@ function onKey(e) {
   const k = e.key.toLowerCase();
   const view = document.activeElement === $('.view');
   if (view && engine && ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', '+', '=', '-', '_'].includes(k)) { e.preventDefault(); orbitKey(k); return; }
-  const act = { n: () => step(1), p: () => step(-1), m: routeMap, j: () => openLab('journal'), g: () => openLab('glossary'), s: () => openLab('simulator'), r: () => current && toggleRead(stopById(current)), h: () => { const f = $('#hs-list button'); if (f) f.focus(); }, k: () => setPaused(!app.paused), v: () => $('.view').focus(), '?': shortcutsDialog }[k];
+  const act = { n: () => step(1), p: () => step(-1), m: routeMap, l: () => $('#btn-labels').click(), j: () => openLab('journal'), g: () => openLab('glossary'), s: () => openLab('simulator'), r: () => current && toggleRead(stopById(current)), h: () => { const f = $('#hs-list button'); if (f) f.focus(); }, k: () => setPaused(!app.paused), v: () => $('.view').focus(), '?': shortcutsDialog }[k];
   if (act) { e.preventDefault(); act(); return; }
   if (/^[1-9]$/.test(k)) { const c = CHECKPOINTS[+k - 1]; const s = route.find(x => x.cp === c.id) || STOPS.find(x => x.cp === c.id); if (s && (app.mode === 'free' || session.mission || state.visited[s.id])) goto(s.id); else announce('Guided mode: that checkpoint is ahead on your route.'); }
 }
@@ -599,6 +630,7 @@ async function enterApp(firstStop, { intro = false, lab = null } = {}) {
   $('#start').hidden = true; $('#app').hidden = false;
   if (hasGL && !engine) {
     engine = new Engine($('#gl'), { quality, reducedMotion: !!settings.reducedMotion });
+    labels = new LabelManager($('#labels'), { getHudRects }); labels.setEnabled(!!settings.labels); window.__labels = labels;
     engine.onFrame(dt => { if (!app.paused) body.tick(dt); updateMarkers(); if (current && env) updateScaleBarThrottled(); });
     $('.view').setAttribute('tabindex', '0'); $('.view').setAttribute('aria-describedby', 'env-title view-alt');
     window.__engine = engine;
@@ -654,6 +686,10 @@ function legend(e = null) {
 /* ────────────────────────────── boot */
 function wire() {
   $('#btn-map').addEventListener('click', routeMap);
+  $('#btn-scale').addEventListener('click', toggleScaleMenu);
+  $('#ladder').addEventListener('keydown', e => { if (e.key === 'Escape') { closeScaleMenu(); $('#btn-scale').focus(); } });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest?.('.scale-menu')) closeScaleMenu(); });
+  $('#btn-labels').addEventListener('click', () => { settings.labels = !settings.labels; applySettings(); announce(settings.labels ? 'Labels shown' : 'Labels hidden'); });
   $('#btn-journal').addEventListener('click', () => openLab('journal'));
   $('#btn-settings').addEventListener('click', settingsDialog);
   $('#btn-pause').addEventListener('click', () => setPaused(!app.paused));

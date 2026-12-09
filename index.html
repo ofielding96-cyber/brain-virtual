@@ -30,12 +30,13 @@
     <section id="panel" class="panel" tabindex="-1" aria-labelledby="stop-title"></section>
     <section class="view" aria-label="3D environment">
       <div id="gl" class="gl"></div>
+      <div id="labels" class="labels-layer" aria-hidden="true"></div>
       <div id="markers" class="markers"></div>
       <div id="nogl" class="nogl" hidden></div>
       <p id="view-alt" class="sr-only" aria-live="off"></p>
-      <div class="hud hud-tl"><div id="env-title" class="env-title"></div><ol id="ladder" class="ladder" aria-label="Scale"></ol></div>
+      <div class="hud hud-tl"><div id="env-title" class="env-title"></div><div class="scale-menu"><button class="btn small scale-btn" id="btn-scale" aria-expanded="false" aria-controls="ladder" aria-haspopup="true"><span aria-hidden="true">🔍</span> <span class="tl">Scale</span> ▾</button><ol id="ladder" class="ladder" aria-label="Biological scale: choose a level to visit a stop at that scale" hidden></ol></div></div>
       <div class="hud hud-bl"><div id="scalebar" class="scalebar" aria-hidden="true"><span class="bar"></span><span class="lab"></span></div></div>
-      <div class="hud hud-br"><details id="legend" class="legend"><summary>Key</summary><ul></ul><p class="hint"></p></details></div>
+      <div class="hud hud-br"><button class="btn small" id="btn-labels" aria-pressed="true" title="Show or hide labels in the 3D view (L)"><span aria-hidden="true">🏷️</span> <span class="tl">Labels on</span></button><details id="legend" class="legend"><summary>Key</summary><ul></ul><p class="hint"></p></details></div>
       <div id="transition" class="transition" aria-hidden="true"><div class="tz"><span class="from"></span><span class="arr">→</span><span class="to"></span><span class="mag"></span></div></div>
       <div id="loading" class="loading" hidden role="status">Loading environment…</div>
       <div id="cinematic" class="cinematic" hidden><p class="cap" aria-live="polite"></p><button class="btn" id="skip-intro">Skip intro</button></div>

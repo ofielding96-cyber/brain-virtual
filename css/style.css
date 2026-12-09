@@ -112,12 +112,31 @@ body.high-contrast .env-title, body.high-contrast .scalebar, body.high-contrast 
 .scalebar .bar { display: block; height: 6px; border: 2px solid var(--ink); border-top: none; width: 80px; }
 .legend { background: rgba(18,22,54,.92); color: var(--ink); border-radius: 8px; padding: .3em .7em; font-size: .8em; } .legend summary { cursor: pointer; font-weight: 700; min-height: 28px; }
 .legend ul { list-style: none; padding: 0; margin: .3em 0; } .legend li { display: flex; align-items: center; gap: .5em; } .legend .sw { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #cfd2f0; display: inline-block; flex: none; } .legend .sw.grad { width: 44px; border-radius: 3px; flex: none; }
-.markers { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.markers { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .marker { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; display: flex; align-items: center; gap: 4px; background: none; border: none; padding: 4px; cursor: pointer; font: inherit; }
 .marker .dot { width: 28px; height: 28px; border-radius: 50%; background: var(--paper); border: 3px solid var(--green2); color: var(--green); font-weight: 700; font-size: 13px; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
 .marker .dot.support { border-color: #a5852b; } .marker .dot.beyond { border-color: var(--accent); border-style: dashed; } .marker .dot.higher { border-color: var(--ht); border-style: double; border-width: 4px; }
-.marker .lbl { background: rgba(10,12,36,.88); border: 1px solid #4a528f; color: #fff; padding: 1px 7px; border-radius: 6px; font-size: 12px; white-space: nowrap; }
-body.no-labels .marker .lbl { display: none; }
+.labels-layer { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+.labels-layer .leaders { position: absolute; left: 0; top: 0; overflow: visible; }
+.leaders line { stroke: rgba(236,238,255,.75); stroke-width: 1.4; } .leaders line.hotspot { stroke: var(--green2); stroke-width: 1.6; }
+.slabel, .hs-lbl { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; font-size: 12px; line-height: 1.35; padding: 1px 7px; border-radius: 6px; color: #fff; background: rgba(10,12,36,.86); border: 1px solid #4a528f; will-change: transform; }
+.slabel.status { font-size: 13px; font-weight: 700; border-color: var(--leaf); } .slabel.title { font-weight: 700; } .slabel.small { font-size: 11px; }
+.hs-lbl { pointer-events: auto; cursor: pointer; border-color: var(--green2); z-index: 2; }
+.hs-lbl.on { background: var(--primary); border-color: #fff; }
+.labels-off .slabel { display: none !important; }
+body.no-labels .hs-lbl:not(.on) { display: none !important; }
+body.large-text .slabel, body.large-text .hs-lbl { font-size: 14px; }
+body.high-contrast .slabel, body.high-contrast .hs-lbl { background: #000; border-color: #fff; } body.high-contrast .leaders line { stroke: #fff; }
+.scale-menu { position: relative; display: inline-block; margin-top: .4em; }
+.scale-btn { background: rgba(18,22,54,.9); }
+.ladder button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: .15em .6em; border-radius: 5px; cursor: pointer; color: var(--ink); }
+.ladder button:hover:not([disabled]), .ladder button:focus-visible { background: #2a3170; outline: 2px solid var(--focus); }
+.ladder button[disabled] { color: var(--muted); opacity: .6; cursor: default; }
+.ladder li.on button { color: #fff; font-weight: 700; }
+.ladder[hidden] { display: none; }
+.scale-menu .ladder { position: absolute; left: 0; top: calc(100% + 4px); z-index: 4; min-width: 11em; font-size: .85em; }
+#btn-labels { margin-bottom: .4em; background: rgba(18,22,54,.9); } #btn-labels[aria-pressed="false"] { opacity: .8; }
+.hud-br { display: flex; flex-direction: column; align-items: flex-end; }
 .marker.seen .dot { background: #343a78; } .marker.on .dot { background: var(--primary); color: #fff; transform: scale(1.15); }
 @media (prefers-reduced-motion: no-preference) { body:not(.reduce-motion) .marker:not(.seen) .dot { animation: pulse 2.4s infinite; } }
 @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(169,155,255,.6), 0 2px 8px rgba(0,0,0,.35); } 50% { box-shadow: 0 0 0 9px rgba(169,155,255,0), 0 2px 8px rgba(0,0,0,.35); } }
