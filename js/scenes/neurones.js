@@ -6,7 +6,7 @@
  * that the impulse "jumps" between nodes and travels faster. Direction is always receptor → CNS → effector.
  * Options: playing, speed, myelin (bool), focus ('all'|'sensory'|'relay'|'motor'), replay.
  */
-import { THREE, V, PAL, bioMat, membraneMat, impulseMat, Pathway, curve, blobGeo, striationTexture, backdrop, lightRig, anchors, labelSprite, rng, setOpacity, clamp } from './common.js';
+import { THREE, V, PAL, bioMat, membraneMat, impulseMat, Pathway, curve, blobGeo, striationTexture, backdrop, lightRig, anchors, labelSprite, rng, setOpacity, clamp, arrow } from './common.js';
 
 export function buildNeurones({ quality = 'high' } = {}) {
   const low = quality === 'low';
@@ -34,7 +34,11 @@ export function buildNeurones({ quality = 'high' } = {}) {
   }
   function myelin(parent, crv, u0, u1, r) {
     const L = crv.getLength() * (u1 - u0); const segLen = 1.15, gap = 0.18, n = Math.floor(L / (segLen + gap));
-    const geo = new THREE.CapsuleGeometry(r, segLen - r * 2 > 0 ? segLen - r * 2 : 0.1, 4, 14); const mat = bioMat({ color: PAL.myelin, roughness: 0.45, rim: 0xffffff, rimStrength: 0.25, opacity: 0.92 });
+    // each Schwann-cell segment is a sleeve WRAPPED AROUND the continuous axon (rounded ends, a cut-away slot facing
+    // the viewer shows the axon running through it); the axon is exposed only at the nodes between segments
+    const prof = []; for (let j = 0; j <= 24; j++) { const t = j / 24, e = Math.abs(2 * t - 1); prof.push(new THREE.Vector2(e > 0.8 ? Math.max(0.2 * r, r * Math.sqrt(Math.max(0, 1 - ((e - 0.8) / 0.2) ** 2))) : r, -segLen / 2 + segLen * t)); }
+    const geo = new THREE.LatheGeometry(prof, 28, Math.PI * 0.3, Math.PI * 1.4);
+    const mat = bioMat({ color: PAL.myelin, roughness: 0.45, rim: 0xffffff, rimStrength: 0.25, side: THREE.DoubleSide });
     const m = new THREE.InstancedMesh(geo, mat, n); const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), T = V();
     for (let i = 0; i < n; i++) { const u = u0 + ((i + 0.5) * (segLen + gap)) / crv.getLength(); const p = crv.getPointAt(Math.min(1, u)); crv.getTangentAt(Math.min(1, u), T); Q.setFromUnitVectors(V(0, 1, 0), T); M.compose(p, Q, V(1, 1, 1)); m.setMatrixAt(i, M); }
     m.userData.pick = 'myelin sheath (Schwann cells)'; parent.add(m); return { mesh: m, n };
@@ -104,7 +108,13 @@ export function buildNeurones({ quality = 'high' } = {}) {
   /* ── labels */
   const lab = (t, p) => { const s = labelSprite(t, { px: 0.03 }); s.position.copy(p); group.add(s); return s; };
   lab('Sensory neurone', V(-20, 3.6, 0)); lab('Relay neurone (in the CNS)', V(-5.5, 3.4, 0)); lab('Motor neurone', V(14, 3.2, 0)); lab('Effector: muscle', V(30, 1.2, 0)); lab('Receptor', V(-31.5, 2.0, 0));
-  const dirArrow = lab('Direction of the impulse →', V(-2, -3.4, 0));
+  const dirArrow = lab('Direction of the impulse: receptor → sensory → relay → motor → effector', V(-2, -3.6, 0));
+  // chevrons along every neurone, pointing the same way the gold impulse moves (always left → right, towards the effector)
+  const chevG = new THREE.Group(); group.add(chevG);
+  const chev = (crv, us, col, dy) => us.forEach(u => { const p = crv.getPointAt(u), t = crv.getTangentAt(u); const c = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.42, 12), new THREE.MeshBasicMaterial({ color: col })); c.position.copy(p).add(V(0, dy, 0)); c.quaternion.setFromUnitVectors(V(0, 1, 0), t); c.userData.pick = 'direction of the impulse'; c.userData.noOcclude = true; chevG.add(c); });
+  chev(sCrv, [0.12, 0.3, 0.7, 0.88], PAL.sensory, 0.75); chev(rCrv, [0.3, 0.7], PAL.relay, 0.6); chev(mCrv, [0.12, 0.3, 0.5, 0.7, 0.88], PAL.motor, 0.75);
+  const big = (a, b, col) => { const g = arrow(V(...a), V(...b), col, 0.06, 0.85); chevG.add(g); };
+  big([-29, -2.6, 0], [-10, -2.6, 0], PAL.sensory); big([-7.6, -2.6, 0], [1, -2.6, 0], PAL.relay); big([3, -2.6, 0], [26, -2.6, 0], PAL.motor);
 
   /* ── impulse timeline: one continuous chain, with synaptic delays (and slower conduction without myelin) */
   const chain = new Pathway([{ mat: sMat, len: sCrv.getLength() }]); chain.setBand(1.6);
@@ -139,7 +149,8 @@ export function buildNeurones({ quality = 'high' } = {}) {
     group, fog, background: 0x070818, minDistance: 2, maxDistance: 90, near: 0.05, far: 400,
     legend: [
       { label: 'Gold band: the nervous impulse — an electrical change that travels along the membrane', color: PAL.impulse },
-      { label: 'Myelin sheath (insulating Schwann cells)', color: PAL.myelin },
+      { label: 'Myelin sheath: Schwann cells wrapped around the axon (cut away to show the axon inside)', color: PAL.myelin },
+      { label: 'Arrows: direction of the impulse (receptor → effector)', color: PAL.motor },
       { label: 'Sensory neurone receptor endings', color: PAL.sensory },
       { label: 'Relay neurone', color: PAL.relay },
       { label: 'Motor neurone', color: PAL.motor }

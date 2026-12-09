@@ -91,9 +91,13 @@ export function buildSynapse({ quality = 'high' } = {}) {
   recMesh.userData.pick = 'receptor'; group.add(recMesh);
   const receptors = []; const dm = new THREE.Object3D(); const col = new THREE.Color();
   for (let i = 0; i < NR; i++) {
-    let p; do { const a = R() * Math.PI * 2, r = Math.sqrt(R()) * 2.2; p = V(Math.sin(a) * r, Y_POST + 0.06, Math.cos(a) * r); } while (receptors.some(q => q.p.distanceTo(p) < 0.36) || (Math.abs(Math.atan2(p.x, p.z)) < OPEN / 2 + 0.05 && Math.hypot(p.x, p.z) > 0.4));
-    receptors.push({ p, site: p.clone().add(V(0, 0.17, 0)), bound: -1, act: 0 });
+    let p; do { const a = R() * Math.PI * 2, r = Math.sqrt(R()) * 2.2; p = V(Math.sin(a) * r, Y_POST - 0.03, Math.cos(a) * r); } while (receptors.some(q => q.p.distanceTo(p) < 0.36) || (Math.abs(Math.atan2(p.x, p.z)) < OPEN / 2 + 0.05 && Math.hypot(p.x, p.z) > 0.4));
+    receptors.push({ p, site: p.clone().add(V(0, 0.18, 0)), bound: -1, act: 0 });
   }
+  // receptors are proteins spanning the postsynaptic membrane: the lower half is embedded in it (a collar of membrane
+  // surrounds each one) and only the binding site projects into the cleft
+  const collar = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.25, 0.04, 18), bioMat({ color: 0xd7c3e8, roughness: 0.6 }), NR);
+  receptors.forEach((r, i) => { dm.position.set(r.p.x, Y_POST + 0.005, r.p.z); dm.updateMatrix(); collar.setMatrixAt(i, dm.matrix); }); collar.userData.pick = 'postsynaptic membrane (receptor embedded in it)'; group.add(collar);
   const NTR = 6; const trMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.12, 0.3, 10), new THREE.MeshStandardMaterial({ color: 0x2f8f86, roughness: 0.5 }), NTR);
   trMesh.userData.pick = 'reuptake transporter'; group.add(trMesh);
   const transporters = [];
