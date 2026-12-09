@@ -393,14 +393,14 @@ export const STOPS = [
     },
     terms: ['gland', 'hormone', 'targetOrgan'],
     misconceptions: ['M16'],
-    options: { show: 'endocrine', signal: false, hormone: 'none', axis: 'none', sex: 'female' },
-    controls: ['bodySex', 'bodyHormone'],
+    options: { show: 'endocrine', signal: false, hormone: 'none', axis: 'none', sex: 'female', focus: 'all' },
+    controls: ['bodySex', 'glandFocus', 'bodyHormone'],
     lab: 'glandMatch',
     hotspots: [
       H('h-g-thyroid', 'thyroid', 'Thyroid', 'In the neck. Releases thyroxine.', { spec: ['4.5.3.1', '4.5.3.7'] }),
       H('h-g-pancreas', 'pancreas', 'Pancreas', 'Releases insulin (and glucagon) to control blood glucose.', { spec: ['4.5.3.1', '4.5.3.2'], check: q('Which gland produces insulin?', ['Pancreas', 'Thyroid', 'Adrenal gland', 'Pituitary gland'], 0, 'The pancreas.') }),
       H('h-g-adrenal', 'adrenal', 'Adrenal glands', 'On top of the kidneys. Release adrenaline.', { spec: ['4.5.3.1', '4.5.3.7'], check: q('Which gland releases adrenaline?', ['Adrenal gland', 'Thyroid', 'Pancreas', 'Testis'], 0, 'Adrenal glands.') }),
-      H('h-g-ovary', 'ovary', 'Ovaries / testes', 'Ovaries release oestrogen and progesterone; testes release testosterone. Switch male/female in the controls.', { spec: ['4.5.3.1', '4.5.3.4'] })
+      H('h-g-ovary', 'gonad', 'Ovaries (female) or testes (male)', 'In the female body the ovaries release oestrogen and progesterone; in the male body the testes release testosterone. Use the Body control to switch between the female and the male configuration.', { spec: ['4.5.3.1', '4.5.3.4'] })
     ]
   },
   {
@@ -425,8 +425,8 @@ export const STOPS = [
       higher: 'Higher Tier: thyroxine stimulates the basal metabolic rate. Its level is controlled by negative feedback: when thyroxine is low, the pituitary releases more TSH, which stimulates the thyroid to release more thyroxine; when thyroxine is high, TSH release is inhibited. (TRH from the hypothalamus is shown as extra context.)'
     },
     terms: ['pituitary', 'tsh', 'thyroxine'],
-    options: { show: 'endocrine', hormone: 'tsh', axis: 'thyroid' },
-    controls: ['bodyHormone'],
+    options: { show: 'endocrine', hormone: 'tsh', axis: 'thyroid', focus: 'all' },
+    controls: ['glandFocus', 'bodyHormone'],
     lab: 'thyroidSim',
     hotspots: [
       H('h-p-master', 'pituitary', 'Why “master gland”?', 'Many of its hormones control other glands: TSH → thyroid, FSH and LH → ovaries, and others.', { spec: ['4.5.3.1'], check: q('Why is the pituitary called the master gland?', ['Its hormones stimulate other glands to release hormones', 'It is the largest gland', 'It produces every hormone', 'It controls reflex actions'], 0, 'It controls other glands.', 'AO1') })
@@ -533,14 +533,14 @@ export const STOPS = [
     ]
   },
   {
-    id: 'c8-thyroxine', cp: 'cp8', title: 'Thyroxine and adrenaline (HT)', env: 'body', view: 'neck', scale: 'organism', length: 'core', level: 'higher', spec: ['4.5.3.7'],
+    id: 'c8-thyroxine', cp: 'cp8', title: 'Thyroxine and adrenaline (HT)', env: 'body', view: 'thyroidAxis', scale: 'organism', length: 'core', level: 'higher', spec: ['4.5.3.7'],
     text: {
       gcse: 'Higher Tier. Thyroxine from the thyroid gland stimulates the basal metabolic rate and plays an important role in growth and development. Thyroxine levels are controlled by negative feedback: low thyroxine → pituitary releases more TSH → thyroid releases more thyroxine; high thyroxine → less TSH. Adrenaline is different: it is released in times of fear or stress and is NOT controlled by negative feedback in this way.',
       ks3: 'Thyroxine controls how fast your body uses energy. The pituitary gland keeps its level steady.'
     },
     terms: ['thyroxine', 'tsh', 'metabolicRate'],
     misconceptions: ['M22'],
-    options: { show: 'endocrine', hormone: 'thyroxine', axis: 'thyroid' },
+    options: { show: 'endocrine', hormone: 'none', axis: 'thyroid', focus: 'all' },
     controls: ['bodyHormone'],
     lab: 'thyroidSim',
     hotspots: [

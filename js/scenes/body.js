@@ -5,10 +5,15 @@
  * with hormone markers carried IN THE BLOOD to target organs (symbolic markers; each stands for many molecules).
  * Options: show ('all'|'cns'|'pns'|'receptors'|'effectors'|'endocrine'), signal (bool: stimulus → receptor → CNS →
  * effector, impulses as membrane bands), hormone (null|'adrenaline'|'insulin'|'glucagon'|'tsh'|'thyroxine'|'adh'|'fsh'|'lh'|'oestrogen'|'testosterone'),
- * axis ('none'|'thyroid'), sex ('female'|'male'), speed.
+ * axis ('none'|'thyroid'), sex ('female'|'male'), focus ('all'|gland: isolate one gland), pathway (TRH only shows
+ * on the 'advanced' pathway), speed.
  */
 import { THREE, V, PAL, bioMat, membraneMat, impulseMat, Pathway, curve, blobGeo, shaped, flowAlong, backdrop, lightRig, anchors, labelSprite, arrow, setOpacity, clamp, rng, instanced } from './common.js';
-import { buildHumanoid, BODY_POS as B, organ } from './humanoid.js';
+import { buildHumanoid, BODY_POS, organ } from './humanoid.js';
+
+// Gland positions for this scene: adrenal glands sit as caps on the upper pole of each kidney; the pancreas lies
+// across the back of the abdomen in front of the kidneys, below the adrenals, so it does not hide them.
+const B = { ...BODY_POS, adrenalL: V(0.9, 0.99, -0.72), adrenalR: V(-0.9, 1.19, -0.72), pancreas: V(0.3, 0.6, -0.12) };
 
 export const HORMONES = {
   adrenaline: { name: 'Adrenaline', from: 'adrenal', color: PAL.adrenaline, targets: ['heart', 'liver', 'muscle'], note: 'Adrenal glands → blood → heart (beats faster), liver (glycogen → glucose), muscles: prepares the body for “fight or flight”.' },
@@ -29,7 +34,7 @@ export function buildBody({ quality = 'high' } = {}) {
   backdrop(group, '#1a1d52', '#05060f');
   lightRig(group, { sky: 0xf0f0ff, ground: 0x2a2040, keyPos: [8, 16, 18] });
   const fog = new THREE.FogExp2(0x070818, 0.008);
-  const S = { show: 'all', signal: false, hormone: null, axis: 'none', sex: 'female', T: 0, speed: 1 };
+  const S = { show: 'all', signal: false, hormone: null, axis: 'none', sex: 'female', focus: 'all', pathway: null, T: 0, speed: 1 };
   const { skin, parts: skinParts } = buildHumanoid(group, { low });
 
   /* ── CNS */
@@ -100,7 +105,8 @@ export function buildBody({ quality = 'high' } = {}) {
   };
   const uterus = organ(shaped(0.42, 24, (x, y, z) => [x * (0.6 + 0.4 * (y + 1) / 2), y * 0.9, z * 0.55]), PAL.uterus, { opacity: 0.9 }); uterus.position.copy(B.uterus); uterus.userData.pick = 'uterus'; endo.add(uterus);
   const glandLabels = new THREE.Group(); group.add(glandLabels);
-  [['Pituitary', B.pituitary, [1.1, 0.3]], ['Thyroid', B.thyroid, [1.2, 0.05]], ['Adrenal glands', B.adrenalL, [1.6, 0.2]], ['Pancreas', B.pancreas, [1.9, -0.2]], ['Ovaries', B.ovaryL, [1.4, 0.1]], ['Testes', B.testisL, [1.3, 0]]].forEach(([t, p, [dx, dy]]) => { const s = labelSprite(t, { px: 0.026 }); s.position.set(p.x + dx, p.y + dy, p.z + 0.4); s.userData.gland = t; glandLabels.add(s); });
+  const GL = [['Pituitary gland', 'pituitary', B.pituitary, [0, -0.05, 0.12]], ['Thyroid gland', 'thyroid', B.thyroid, [0.25, 0, 0.12]], ['Adrenal gland (on top of kidney)', 'adrenal', B.adrenalL, [0.05, 0.12, 0.15]], ['Adrenal gland', 'adrenal', B.adrenalR, [-0.05, 0.12, 0.15]], ['Pancreas', 'pancreas', B.pancreas, [0.6, 0, 0.22]], ['Kidney', 'kidney', B.kidneyL, [0.2, -0.2, 0.3]], ['Ovary', 'gonad', B.ovaryL, [0.1, 0, 0.12]], ['Ovary', 'gonad', B.ovaryR, [-0.1, 0, 0.12]], ['Uterus', 'uterusLab', B.uterus, [0, 0.1, 0.25]], ['Testis', 'gonad', B.testisL, [0.1, 0, 0.15]], ['Testis', 'gonad', B.testisR, [-0.1, 0, 0.15]]];
+  GL.forEach(([t, k, p, [dx, dy, dz]]) => { const s = labelSprite(t, { px: 0.026 }); s.position.set(p.x + dx, p.y + dy, p.z + dz); s.userData.gland = k; s.userData.side = Math.sign(p.x); s.userData.male = t === 'Testis'; s.userData.female = t === 'Ovary' || t === 'Uterus'; glandLabels.add(s); });
 
   /* ── blood vessels (faint) and hormone transport */
   const vesM = bioMat({ color: PAL.artery, opacity: 0.32, roughness: 0.5, depthWrite: false });
@@ -108,6 +114,8 @@ export function buildBody({ quality = 'high' } = {}) {
   const vessels = new THREE.Group(); group.add(vessels);
   vessels.add(new THREE.Mesh(new THREE.TubeGeometry(aorta, 60, 0.16, 10, false), vesM));
   [[[0.1, 4.25, -0.4], [0.15, 5.2, 0.25], [0.12, 6.6, 0.3], [0.05, 7.4, 0.2]], [[0, 1.2, -0.85], [-0.6, 1.5, -0.1], [-0.9, 1.75, 0.3]], [[0, 1.0, -0.85], [0.6, 0.9, -0.5], [0.95, 0.35, -0.7]], [[0, -2.8, -0.7], [-0.9, -6, 0.1], [-0.95, -9, 0.1]], [[0, 4.2, -0.6], [-1.6, 4.5, -0.1], [-2.7, 3.2, 0.1]]].forEach(p => vessels.add(new THREE.Mesh(new THREE.TubeGeometry(curve(p), 30, 0.07, 8, false), vesM)));
+  const aortaLUT = []; for (let i = 0; i <= 120; i++) aortaLUT.push({ u: i / 120, p: aorta.getPointAt(i / 120) });
+  function nearestOnAorta(p) { let best = aortaLUT[0], bd = Infinity; for (const e of aortaLUT) { const d = e.p.distanceToSquared(p); if (d < bd) { bd = d; best = e; } } return best; }
   const POS = { pituitary: B.pituitary, thyroid: B.thyroid, adrenal: B.adrenalL, pancreas: B.pancreas, ovary: B.ovaryL, testis: B.testisL, heart: B.heart, liver: B.liver, muscle: V(-2.55, 3.15, 0.38), kidney: B.kidneyL, brain: B.brain, uterus: B.uterus };
   const hormoneGeo = new THREE.OctahedronGeometry(0.09, 0);
   let flows = [];
@@ -115,24 +123,39 @@ export function buildBody({ quality = 'high' } = {}) {
     flows.forEach(f => { group.remove(f.group, f.extra); f.extra.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); }); }); flows = [];
     if (!id || !HORMONES[id]) return;
     const H = HORMONES[id]; const src = POS[H.from];
+    // the secretion stage: markers leave the gland into its vein (short emerging puff), shown at the gland
+    const rel = new THREE.Group(); const relMat = new THREE.MeshStandardMaterial({ color: H.color, emissive: H.color, emissiveIntensity: 0.6, transparent: true, opacity: 0.9 });
+    for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(hormoneGeo, relMat); m.userData.ph = i / 6; m.userData.pick = H.name + ' leaving the gland and entering the blood'; rel.add(m); }
+    const relLab = labelSprite(`${H.name.replace(' (HT)', '')} secreted into the blood`, { px: 0.024, color: '#ffffff' }); relLab.position.copy(src).add(V(0, 0.05, 0.2)); relLab.userData.labelPriority = 2; rel.add(relLab);
+    const entry = nearestOnAorta(src);
+    const releaseFlow = { group: rel, extra: new THREE.Group(), update(dt) { rel.children.forEach(m => { if (!m.isMesh) return; m.userData.ph = (m.userData.ph + dt * 0.35) % 1; m.position.copy(src).lerp(entry.p, m.userData.ph); m.scale.setScalar(0.6 + 0.4 * Math.sin(m.userData.ph * Math.PI)); }); } };
+    group.add(rel, releaseFlow.extra); flows.push(releaseFlow);
+    const vein = new THREE.Mesh(new THREE.TubeGeometry(curve([src, src.clone().lerp(entry.p, 0.5).add(V(0, 0, -0.1)), entry.p]), 16, 0.035, 6, false), vesM); releaseFlow.extra.add(vein);
     for (const t of H.targets) {
-      const dst = POS[t]; // route through the main vessels: up/down the aorta region (blood carries the hormone)
-      const mid1 = V(0.05, src.y + (dst.y - src.y) * 0.25, -0.7), mid2 = V(0.05, src.y + (dst.y - src.y) * 0.75, -0.75);
-      const c = curve([src, mid1, mid2, dst]);
+      const dst = POS[t]; // route: gland → its vein → main blood vessels (aorta region) → branch to the target organ
+      const exit = nearestOnAorta(dst); const a = Math.min(entry.u, exit.u), b = Math.max(entry.u, exit.u);
+      const along = []; for (let k = 1; k < 4; k++) along.push(aorta.getPointAt(a + (b - a) * k / 4));
+      if (entry.u > exit.u) along.reverse();
+      const c = curve([src, entry.p, ...along, exit.p, dst]);
       const f = flowAlong(c, { types: [{ geo: hormoneGeo, mat: new THREE.MeshStandardMaterial({ color: H.color, emissive: H.color, emissiveIntensity: 0.45, roughness: 0.4 }), n: low ? 10 : 18, pick: H.name + ' (hormone, symbolic marker)' }], radius: 0.06, speed: 0.09, rand: R });
       const extra = new THREE.Group(); f.extra = extra; group.add(f.group, extra); flows.push(f);
-      const tgt = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 8, 32), new THREE.MeshBasicMaterial({ color: H.color, transparent: true, opacity: 0.7 })); tgt.position.copy(dst); tgt.lookAt(dst.clone().add(V(0, 0, 1))); extra.add(tgt);
-      const lab = labelSprite('target: ' + t, { px: 0.024, color: '#ffffff' }); lab.position.copy(dst).add(V(0, 0.55, 0.3)); extra.add(lab);
+      const tgt = new THREE.Mesh(new THREE.TorusGeometry(t === 'brain' ? 0.5 : 0.3, 0.02, 8, 32), new THREE.MeshBasicMaterial({ color: H.color, transparent: true, opacity: 0.55, depthWrite: false })); tgt.position.copy(dst); tgt.lookAt(dst.clone().add(V(0, 0, 1))); tgt.userData.noOcclude = true; extra.add(tgt);
+      const lab = labelSprite('target: ' + (t === 'muscle' ? 'muscles' : t === 'brain' ? 'brain cells' : t), { px: 0.022, color: '#ffffff' }); lab.position.copy(dst).add(V(0, 0, 0.3)); extra.add(lab);
     }
   }
 
   /* ── thyroxine feedback axis (HT): TRH, TSH, thyroxine with + / − arrows */
   const axis = new THREE.Group(); group.add(axis); axis.visible = false;
-  const mkA = (a, b, col, sign, text, off = 0) => { const g = arrow(a, b, col, 0.025, 0.9); axis.add(g); const l = labelSprite(`${text} (${sign})`, { px: 0.024, color: sign === '−' ? '#ffd0d0' : '#d8ffd8', bg: sign === '−' ? 'rgba(80,10,20,0.85)' : 'rgba(10,50,20,0.85)' }); l.position.copy(a.clone().lerp(b, 0.5)).add(V(off, 0, 0.3)); axis.add(l); };
-  mkA(B.hypothalamus.clone().add(V(0.05, -0.05, 0.1)), B.pituitary.clone().add(V(0.05, 0.08, 0)), PAL.hypothalamus, '+', 'TRH (advanced)', 0.9);
-  mkA(B.pituitary.clone().add(V(0.0, -0.12, 0)), B.thyroid.clone().add(V(0, 0.22, 0)), PAL.tsh, '+', 'TSH', 0.7);
-  mkA(B.thyroid.clone().add(V(-0.45, 0.15, 0.05)), B.pituitary.clone().add(V(-0.25, -0.05, 0.1)), 0xff6060, '−', 'thyroxine inhibits', -1.3);
-  mkA(B.thyroid.clone().add(V(0.45, -0.25, 0.1)), V(1.3, 4.6, 0.6), PAL.thyroxine, '+', 'thyroxine → body cells: metabolic rate', 1.4);
+  // Arrows run in front of the face and neck (z ≈ 1.3) so neither the arrows nor their labels cover the glands;
+  // each label is anchored on its own arrow and placed by the label manager (leader line if it has to move).
+  const mkA = (a, b, col, sign, text, adv = false) => { const g = new THREE.Group(); g.add(arrow(a, b, col, 0.025, 0.9)); const l = labelSprite(`${text} (${sign})`, { px: 0.024, color: sign === '−' ? '#ffd0d0' : '#d8ffd8', bg: sign === '−' ? 'rgba(80,10,20,0.85)' : 'rgba(10,50,20,0.85)' }); l.position.copy(a.clone().lerp(b, 0.5)); l.userData.labelPriority = 3; g.add(l); g.userData.advanced = adv; axis.add(g); return g; };
+  const Z = 1.35, pit = V(0, B.pituitary.y, Z), thy = V(0, B.thyroid.y, Z);
+  const trhArrow = mkA(V(-0.15, B.hypothalamus.y + 0.25, Z), pit.clone().add(V(-0.15, 0.08, 0)), PAL.hypothalamus, '+', 'TRH from hypothalamus', true);
+  mkA(pit.clone().add(V(0.22, -0.08, 0)), thy.clone().add(V(0.22, 0.12, 0)), PAL.tsh, '+', 'TSH in the blood');
+  mkA(thy.clone().add(V(-0.28, 0.12, 0)), pit.clone().add(V(-0.28, -0.1, 0)), 0xff6060, '−', 'high thyroxine inhibits TSH release');
+  mkA(thy.clone().add(V(0.3, -0.12, 0)), V(1.2, 4.7, Z - 0.2), PAL.thyroxine, '+', 'thyroxine → body cells: metabolic rate');
+  const axisDots = [[pit, PAL.pituitary], [thy, PAL.thyroid]].map(([p, c]) => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshBasicMaterial({ color: c })); d.position.copy(p); d.userData.noOcclude = true; axis.add(d); const lb = labelSprite(p === pit ? 'Pituitary gland' : 'Thyroid gland', { px: 0.025 }); lb.position.copy(p); lb.userData.labelPriority = 4; axis.add(lb);
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([p, p === pit ? B.pituitary : B.thyroid.clone().add(V(0, 0, 0.12))]), new THREE.LineDashedMaterial({ color: c, dashSize: 0.06, gapSize: 0.05 })); ln.computeLineDistances(); axis.add(ln); return d; });
 
   /* ── visibility / isolation */
   const sets = { cns: [cns], pns: [pns], receptors: [recG], effectors: [effG], endocrine: [endo, glandLabels] };
@@ -140,14 +163,23 @@ export function buildBody({ quality = 'high' } = {}) {
     const all = S.show === 'all';
     for (const [k, objs] of Object.entries(sets)) objs.forEach(o => setOpacity(o, all || S.show === k || (S.show === 'effectors' && k === 'endocrine') ? 1 : 0.08));
     setOpacity(ctxG, all ? 1 : 0.12); setOpacity(vessels, S.hormone || S.show === 'endocrine' ? 1 : 0.35); spine.visible = S.show === 'all' || S.show === 'cns';
+    const endoMode = S.show === 'endocrine' || S.show === 'effectors';
+    // kidneys stay clearly visible in the endocrine view: the adrenal glands are identified by sitting on top of them
+    kidMeshes.forEach(k => setOpacity(k, all ? 0.8 : endoMode ? (S.focus === 'all' || S.focus === 'adrenal' ? 1 : 0.2) : 0.12));
     const fem = S.sex === 'female';
-    glands.ovaryL.visible = glands.ovaryR.visible = uterus.visible = fem; glands.testisL.visible = glands.testisR.visible = !fem;
-    glandLabels.children.forEach(l => { l.visible = (S.show === 'endocrine' || S.show === 'effectors') && (l.userData.gland === 'Ovaries' ? fem : l.userData.gland === 'Testes' ? !fem : true); });
+    // isolate one gland: the others fade so the chosen one can be examined on its own
+    const GROUP = { pituitary: ['pituitary', 'hypothalamus'], thyroid: ['thyroid'], adrenal: ['adrenalL', 'adrenalR'], pancreas: ['pancreas'], gonad: ['ovaryL', 'ovaryR', 'testisL', 'testisR'] };
+    const eo = all || endoMode ? 1 : 0.08;
+    for (const [k, m] of Object.entries(glands)) setOpacity(m, eo * (S.focus === 'all' || GROUP[S.focus]?.includes(k) ? 1 : 0.12));
+    setOpacity(uterus, eo * (S.focus === 'all' || S.focus === 'gonad' ? 1 : 0.1));
+    if (!fem) glands.ovaryL.visible = glands.ovaryR.visible = uterus.visible = false; else glands.testisL.visible = glands.testisR.visible = false; // separate female / male configurations
+    glandLabels.children.forEach(l => { const g = l.userData.gland; l.visible = endoMode && (l.userData.male ? !fem : l.userData.female ? fem : true) && (S.focus === 'all' || g === S.focus || (S.focus === 'adrenal' && g === 'kidney') || (S.focus === 'gonad' && g === 'uterusLab')) && !(S.axis === 'thyroid' && (g === 'pituitary' || g === 'thyroid')); });
     rt.forEach(r => r.m.visible = S.signal);
     axis.visible = S.axis === 'thyroid';
+    trhArrow.visible = S.pathway === 'advanced'; // TRH is beyond GCSE: shown on the advanced pathway only
+    env?.anchors.gonad.copy(fem ? B.ovaryL : B.testisL);
     setHormone(S.hormone && HORMONES[S.hormone] && (HORMONES[S.hormone].from !== 'ovary' || fem) && (HORMONES[S.hormone].from !== 'testis' || !fem) ? S.hormone : S.hormone);
   }
-  layout();
   const CYCLE = 9;
   const env = {
     group, fog, background: 0x070818, minDistance: 2, maxDistance: 60, near: 0.05, far: 400,
@@ -167,10 +199,17 @@ export function buildBody({ quality = 'high' } = {}) {
       back: { pos: [6, 3, -16], target: [0, 2, -0.8], fov: 44 },
       abdomen: { pos: [3, 1.5, 11], target: [0, 0.8, 0], fov: 42 },
       pelvis: { pos: [2.5, -3.5, 10], target: [0, -4.4, 0.2], fov: 42 },
+      thyroidAxis: { pos: [3.4, 6.6, 7.8], target: [0.3, 6.45, 0.6], fov: 38 },
+      gPituitary: { pos: [1.4, 7.3, 3.2], target: [0, 7.15, 0.2], fov: 36 },
+      gThyroid: { pos: [1.0, 5.95, 3.4], target: [0, 5.85, 0.45], fov: 34 },
+      gAdrenal: { pos: [2.2, 1.4, -6.2], target: [0, 0.8, -0.7], fov: 38 },
+      gPancreas: { pos: [1.4, 1.0, 5.6], target: [0.3, 0.6, -0.1], fov: 38 },
+      gOvary: { pos: [1.2, -3.2, 5.8], target: [0, -3.6, 0.2], fov: 38 },
+      gTestis: { pos: [1.2, -6.0, 4.6], target: [0, -6.35, 0.7], fov: 36 },
       arm: { pos: [-8, 2, 10], target: [-2.6, 1.5, 0.2], fov: 42 }
     },
     anchors: anchors({ brain: [0, 8.9, 0.3], spinalCord: [0, 2.5, -1.2], nerves: [-2.9, 0.5, 0.25], nerveLeg: [-1.0, -9.0, 0.05], eye: [0.36, 7.65, 1.2], ear: [1.25, 7.55, -0.1], skinReceptors: [-3.25, -2.3, 0.6], tongue: [0, 7.0, 0.9], muscle: [-2.6, 3.3, 0.7], thigh: [-0.95, -7.6, 0.85],
-      pituitary: B.pituitary, hypothalamus: B.hypothalamus, thyroid: B.thyroid.clone().add(V(0, 0, 0.15)), adrenal: B.adrenalL, pancreas: B.pancreas.clone().add(V(0.4, 0, 0.3)), ovary: B.ovaryL, testis: B.testisL, uterus: B.uterus, heart: B.heart.clone().add(V(0, 0, 0.4)), liver: B.liver.clone().add(V(0, 0, 0.5)), kidney: B.kidneyL, blood: [0, 1.6, -0.85] }),
+      pituitary: B.pituitary, hypothalamus: B.hypothalamus, thyroid: B.thyroid.clone().add(V(0, 0, 0.15)), adrenal: B.adrenalL, pancreas: B.pancreas.clone().add(V(0.4, 0, 0.3)), ovary: B.ovaryL, testis: B.testisL, gonad: B.ovaryL.clone(), uterus: B.uterus, heart: B.heart.clone().add(V(0, 0, 0.4)), liver: B.liver.clone().add(V(0, 0, 0.5)), kidney: B.kidneyL, blood: [0, 1.6, -0.85] }),
     update(dt, elapsed) {
       S.T += dt * S.speed;
       if (S.signal) { const t = (S.T % CYCLE) / (CYCLE - 2); routePath.setFronts([t <= 1 ? t * routePath.total : null]); const k = clamp((S.T % CYCLE - (CYCLE - 2)) / 1.2, 0, 1); muscleMeshes[0].scale.set(0.28 * (1 + 0.25 * Math.sin(k * Math.PI)), 0.85 * (1 - 0.15 * Math.sin(k * Math.PI)), 0.28 * (1 + 0.25 * Math.sin(k * Math.PI))); }
@@ -178,8 +217,11 @@ export function buildBody({ quality = 'high' } = {}) {
     },
     setOption(k, v) { if (k in S) S[k] = v === 'none' && k === 'hormone' ? null : v; if (k === 'signal') S.T = 0; layout(); },
     getState() { const t = (S.T % CYCLE); const stage = !S.signal ? null : t < 0.5 ? 'stimulus' : t < (CYCLE - 2) * 0.42 ? 'sensory neurone → CNS' : t < (CYCLE - 2) * 0.72 ? 'CNS (brain and spinal cord) coordinates' : t < CYCLE - 2 ? 'motor neurone → effector' : 'effector (muscle) responds';
-      return { show: S.show, signal: S.signal, signalStage: stage, hormone: S.hormone, hormoneInfo: S.hormone ? HORMONES[S.hormone] : null, axis: S.axis, sex: S.sex }; },
+      return { show: S.show, signal: S.signal, signalStage: stage, hormone: S.hormone, hormoneInfo: S.hormone ? HORMONES[S.hormone] : null, axis: S.axis, sex: S.sex, focus: S.focus,
+        trhShown: S.axis === 'thyroid' && S.pathway === 'advanced', ovariesShown: S.sex === 'female', testesShown: S.sex === 'male', adrenalAboveKidney: B.adrenalL.y > B.kidneyL.y + 0.4 }; },
+    anchorHidden: name => (name === 'ovary' && S.sex !== 'female') || (name === 'testis' && S.sex !== 'male'),
     dispose() { flows.forEach(f => group.remove(f.group)); }
   };
+  layout();
   return env;
 }

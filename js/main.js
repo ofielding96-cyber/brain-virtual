@@ -98,7 +98,7 @@ function settingsDialog() {
     slider({ label: t('settingsRate'), min: 0.6, max: 1.4, step: 0.1, value: settings.rate, format: v => v.toFixed(1) + '×', onInput: v => { settings.rate = v; applySettings(); } }),
     checkbox({ label: t('settingsLow'), checked: quality === 'low', onChange: v => { settings.lowGraphics = v; applySettings(); const u = new URL(location.href); u.searchParams.delete('quality'); if (v) u.searchParams.set('quality', 'low'); location.href = u.toString(); } })
   ];
-  const pw = select({ label: t('pathway'), value: app.pathway, options: PATHWAYS.map(p => [p, t('pathway_' + p)]), onChange: v => { if (session.pathway) session.pathway = v; else state.pathway = v; app.saveProgress(); buildRoute(); if (current) renderPanel(current); renderCpNav(); } });
+  const pw = select({ label: t('pathway'), value: app.pathway, options: PATHWAYS.map(p => [p, t('pathway_' + p)]), onChange: v => { if (session.pathway) session.pathway = v; else state.pathway = v; app.saveProgress(); buildRoute(); if (current?.env === 'body') env?.setOption?.('pathway', app.pathway); if (current) renderPanel(current); renderCpNav(); } });
   const reset = h('button', { class: 'btn ghost', onclick: () => { if (confirm(t('resetConfirm'))) { clearAll(); location.href = location.pathname; } } }, t('reset'));
   dialog({ title: t('settings'), content: h('div', {}, h('h3', {}, 'Display and reading'), ...rows, h('h3', {}, 'Learning'), pw,
     h('p', { class: 'hint' }, `Graphics: ${quality === 'low' ? 'low' : 'standard'} quality${hasGL ? '' : ' (3D unavailable — text mode)'}. Speech: ${'speechSynthesis' in window ? 'available' : 'not available in this browser'}. Nothing in this expedition flashes.`), reset) });
@@ -176,6 +176,7 @@ function scaleTarget(scale, stop) {
 function closeScaleMenu() { const l = $('#ladder'), b = $('#btn-scale'); if (!l || l.hidden) return; l.hidden = true; b?.setAttribute('aria-expanded', 'false'); }
 function toggleScaleMenu() { const l = $('#ladder'), b = $('#btn-scale'); l.hidden = !l.hidden; b.setAttribute('aria-expanded', l.hidden ? 'false' : 'true'); if (!l.hidden) l.querySelector('button:not([disabled])')?.focus(); }
 function applyStopOptions(stop) {
+  if (env?.setOption && stop.env === 'body') { env.setOption('pathway', app.pathway); env.setOption('focus', stop.options?.focus ?? 'all'); }
   if (!env?.setOption || !stop.options) return;
   for (const [k, v] of Object.entries(stop.options)) env.setOption(k, k === 'playing' && settings.reducedMotion ? false : v);
   if (settings.reducedMotion && ['glucose', 'skin', 'bloodstream', 'eye'].includes(stop.env)) env.setOption('settle', 1);
@@ -314,6 +315,7 @@ function player(stop, { stepLabel = 'Step ▶', hasStep = true, loop = true } = 
     select({ label: 'Speed', value: stop.options?.speed ?? 1, options: [[0.25, 'Slow ×0.25'], [0.5, '×0.5'], [0.8, '×0.8'], [1, 'Normal'], [1.5, '×1.5']], onChange: v => { env?.setOption?.('speed', +v); overrides.add('speed'); } }),
     loop ? checkbox({ label: 'Loop', checked: stop.options?.loop ?? false, onChange: v => env?.setOption?.('loop', v) }) : null);
 }
+const GLAND_FOCUS = [['all', 'All glands'], ['pituitary', 'Pituitary gland'], ['thyroid', 'Thyroid gland'], ['adrenal', 'Adrenal glands'], ['pancreas', 'Pancreas'], ['gonad', 'Ovaries or testes']];
 const HORMONE_OPTIONS = [['none', 'None'], ['adrenaline', 'Adrenaline'], ['insulin', 'Insulin'], ['glucagon', 'Glucagon (HT)'], ['tsh', 'TSH'], ['thyroxine', 'Thyroxine'], ['adh', 'ADH (HT)'], ['fsh', 'FSH'], ['lh', 'LH'], ['oestrogen', 'Oestrogen'], ['testosterone', 'Testosterone']];
 const BRAIN_OPTIONS = [['none', 'None'], ['cortex', 'Cerebral cortex'], ['cerebellum', 'Cerebellum'], ['medulla', 'Medulla'], ['frontal', 'Frontal lobe (cortex)'], ['parietal', 'Parietal lobe (cortex)'], ['temporal', 'Temporal lobe (cortex)'], ['occipital', 'Occipital lobe (cortex)'], ['hypothalamus', 'Hypothalamus'], ['pituitary', 'Pituitary gland'], ['corpusCallosum', 'Corpus callosum (enrichment)'], ['thalamus', 'Thalamus (enrichment)'], ['pons', 'Pons (enrichment)']];
 const EYE_PARTS = ['cornea', 'iris', 'lens', 'ciliary muscles', 'suspensory ligaments', 'retina', 'fovea', 'blind spot', 'optic nerve', 'sclera', 'choroid', 'aqueous humour', 'vitreous humour'];
@@ -326,6 +328,7 @@ function controlFor(k, stop) {
     case 'bodySex': return select({ label: 'Body', value: stop.options?.sex ?? 'female', options: [['female', 'Female (ovaries)'], ['male', 'Male (testes)']], onChange: x => set('sex', x) });
     case 'bodyHormone': return h('div', {}, select({ label: 'Follow a hormone in the blood', value: stop.options?.hormone ?? 'none', options: HORMONE_OPTIONS.filter(([id]) => id !== 'glucagon' && id !== 'adh' || app.pathway !== 'ks3'), onChange: x => set('hormone', x) }),
       liveDL('body', st => st.hormoneInfo ? [['Hormone', st.hormoneInfo.name], ['Route', st.hormoneInfo.note]] : [['Hormone', 'none selected']]));
+    case 'glandFocus': return select({ label: 'Isolate a gland', value: stop.options?.focus ?? 'all', options: GLAND_FOCUS, onChange: x => { set('focus', x); const sx = env?.getState?.().sex; const vw = { all: stop.view, pituitary: 'gPituitary', thyroid: 'gThyroid', adrenal: 'gAdrenal', pancreas: 'gPancreas', gonad: sx === 'male' ? 'gTestis' : 'gOvary' }[x]; const v = env?.views?.[vw]; if (v && engine) engine.flyTo(v, settings.reducedMotion ? 0 : 1.2); } });
     case 'bodySim': return bodySimControl(stop);
     /* neurones */
     case 'neuroneFocus': return select({ label: 'Focus on', value: stop.options?.focus ?? 'all', options: [['all', 'All three neurones'], ['sensory', 'Sensory neurone'], ['relay', 'Relay neurone'], ['motor', 'Motor neurone']], onChange: x => set('focus', x) });
