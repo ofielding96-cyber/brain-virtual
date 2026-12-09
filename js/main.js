@@ -452,8 +452,9 @@ function contraControl(stop) {
 function ivfControl(stop) {
   let i = stop.options?.stage ?? 0;
   const out = liveDL('ivf', st => [['Stage', `${st.stage + 1} of 5: ${st.stageName}`], ['What happens', st.text]]);
-  const go = d => { i = Math.max(0, Math.min(4, i + d)); app.setEnvOption('stage', i); const v = env?.views?.[env.getState().view]; if (v && engine) engine.flyTo(v, settings.reducedMotion ? 0 : 1.2); };
-  return h('div', {}, h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: () => go(-1) }, '← Previous stage'), h('button', { class: 'btn small primary', onclick: () => go(1) }, 'Next stage →')), out);
+  const go = d => { i = Math.max(0, Math.min(4, i + d)); app.setEnvOption('stage', i); app.setEnvOption('detail', true); const v = env?.views?.[env.getState().view]; if (v && engine) engine.flyTo(v, settings.reducedMotion ? 0 : 1.2); };
+  const pick = select({ label: 'Show', value: 'overview', options: [['overview', 'Overview: all five stages'], ...['hormones', 'collect', 'fertilise', 'embryo', 'transfer'].map((id, k) => [String(k), `${k + 1} ${['Stimulation (FSH and LH)', 'Egg collection', 'Fertilisation in the lab', 'Early embryo', 'Transfer to the uterus'][k]}`])], onChange: x => { if (x === 'overview') { app.setEnvOption('detail', false); const v = env?.views?.overview; if (v && engine) engine.flyTo(v, settings.reducedMotion ? 0 : 1.2); } else go(+x - i); } });
+  return h('div', {}, pick, h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: () => go(-1) }, '← Previous stage'), h('button', { class: 'btn small primary', onclick: () => go(1) }, 'Next stage →')), out);
 }
 
 function openHotspot(stop, hs, fromMarker) {

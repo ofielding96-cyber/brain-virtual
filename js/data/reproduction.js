@@ -121,5 +121,5 @@ export const IVF_STAGES = [
   { id: 'collect', name: 'Egg collection', text: 'The eggs are collected from the mother.' },
   { id: 'fertilise', name: 'Fertilisation', text: 'The eggs are fertilised by sperm from the father in the laboratory.' },
   { id: 'embryo', name: 'Embryos develop', text: 'The fertilised eggs develop into embryos (their cells divide).' },
-  { id: 'transfer', name: 'Transfer', text: 'At the stage when they are tiny balls of cells, one or two embryos are inserted into the mother’s uterus (womb).' }
+  { id: 'transfer', name: 'Transfer', text: 'At the stage when they are tiny balls of cells, one or two embryos are inserted into the mother’s uterus (womb). Today a single embryo is usually transferred, to avoid the risks of multiple births. Transfer is not implantation: a pregnancy begins only if the embryo then implants in the uterus lining.' }
 ];

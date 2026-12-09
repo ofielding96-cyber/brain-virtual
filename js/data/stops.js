@@ -647,7 +647,7 @@ export const STOPS = [
     lab: 'ivfSequence',
     hotspots: [
       H('h-ivf-hormones', 'hormones', 'FSH and LH given', 'Several eggs mature at once, so more can be collected.', { level: 'higher', spec: ['4.5.3.6'], check: q('Why is the mother given FSH and LH in IVF?', ['To stimulate several eggs to mature', 'To stop the lining building up', 'To kill sperm', 'To prevent ovulation'], 0, 'Several eggs mature.') }),
-      H('h-ivf-embryo', 'ball', 'Tiny balls of cells', 'One or two embryos are inserted. Inserting more raises the risk of multiple births.', { level: 'higher', spec: ['4.5.3.6'], check: q('Give one disadvantage of IVF.', ['It can lead to multiple births', 'It always works first time', 'It needs no hormones', 'It is quick and cheap'], 0, 'Multiple births are risky; success rates are low; stressful.', 'AO3') })
+      H('h-ivf-embryo', 'ball', 'Tiny balls of cells', 'AQA: one or two embryos are inserted into the uterus. In UK clinics a single embryo is now usually transferred, because twins or triplets carry higher risks for mothers and babies. Being inserted is not the same as implanting: many transferred embryos do not implant.', { level: 'higher', spec: ['4.5.3.6'], check: q('Give one disadvantage of IVF.', ['It can lead to multiple births', 'It always works first time', 'It needs no hormones', 'It is quick and cheap'], 0, 'Multiple births are risky; success rates are low; stressful.', 'AO3') })
     ]
   },
   {
