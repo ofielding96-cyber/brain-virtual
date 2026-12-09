@@ -1,6 +1,6 @@
 # Testing
 
-## Automated tests (V1.0 run on 8 December 2026; V1.1 re-run on 9 December 2026)
+## Automated tests (V1.0 run on 8 December 2026; V1.1 and V1.1.1 re-run on 9 December 2026)
 
 | Test | Command | What it checks | Result |
 |---|---|---|---|
@@ -10,7 +10,9 @@
 | Labs and URL e2e | `node tests/labs.e2e.mjs` | Opens every lab, tool, simulator and investigation (34), every checkpoint challenge (9) and every extended response (8) via `?lab=`. In each, it changes every input and clicks every button for three rounds (a crude fuzz). Also: `?practical=`, all 12 missions **with conflicting saved progress present**, `quality=low`, `nogl=1`, the start screen, and that every storage key starts with `neuralExpedition.` | **69/69 pass**, no errors |
 | RP7 walkthrough | `node tests/rp7.walk.mjs` | Goes through all 11 stages of RP7, collecting five catches in two conditions, and screenshots the results, calculations and graph | **Pass**, no errors; results table, anomaly flag, means and bar chart checked by eye |
 | Label manager (V1.1) | `node tests/labels.test.mjs` | For every stop (40), at rest, while the camera orbits and zooms, and after a resize to 900×700: the labels shown (scene and hotspot) do not overlap one another, the hotspot dots or the HUD, and stay inside the view | **120/120 checks pass** (3 per stop) |
+| Visual acceptance (V1.1.1) | `node tests/va111.mjs <outdir> [baseUrl]` | Captures the 17 V1.1.1 views (brain external and sagittal, skin neutral, warm, cold and mid-transition, junction and capillary close-ups, hair follicle warm and cold, oblique views) | 17/17 captured, inspected (VISUAL_ACCEPTANCE.md) |
 | Visual acceptance (V1.1) | `node tests/va.mjs <outdir>` | Captures the 18 views listed in VISUAL_ACCEPTANCE.md with fixed scene states | 18/18 captured, no errors; inspected |
+| Continuity (V1.1.1) | `node tests/continuity.e2e.mjs` | Skin, at both quality levels, at rest and mid-transition between presets: every red blood cell inside a lumen; every branch on its parent's centre line (8 junctions); no vessel walls intersecting away from junctions; arteriole centre line identical in every state; arrector pili attached to the follicle wall with both ends in the dermis, shorter and with the hair more upright in the cold. Brain section: stem and cord continuous with no gaps; midbrain continuous with the diencephalon; pons bulges beyond the medulla; pituitary and infundibulum; fourth ventricle; corpus callosum and lateral ventricle; empty spaces clear | Pass, all checks at both quality levels |
 | Performance probe | `node tests/perf.mjs` | Draw calls, triangles, fps and load time for each environment at standard and low quality | Recorded in `tests/perf-report.json` (see PERFORMANCE.md) |
 
 All browser tests use headless Chromium with SwiftShader (software WebGL), served from `npx http-server -p 8123 .`.

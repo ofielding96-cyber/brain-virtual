@@ -13,7 +13,10 @@
  *    Network: deep artery → arteriole → superficial arteriole → capillary loops in the dermal papillae → superficial
  *    venule → venule → deep vein. A shunt vessel (arteriovenous anastomosis) branches from the arteriole BELOW its
  *    constricting segment and joins the venule, so when the arteriole constricts blood bypasses the surface loops.
- *    Every red blood cell follows one of these routes, inside the lumen.
+ *    Every red blood cell follows one of these routes, inside the lumen. V1.1.1: the network is built from shared centre
+ *    lines (each branch starts on its parent's centre line; the terminal arteriole runs on into the last capillary loop
+ *    and the first loop into the venule), the cells move along the same centre lines, colour changes gradually from
+ *    oxygenated to deoxygenated, and env.selfCheck() verifies lumens, junctions and the arrector pili (tests/continuity.e2e.mjs).
  *  • Sweat glands secrete sweat that travels up the duct to a pore; EVAPORATION of the water transfers thermal
  *    energy away from the skin.
  *  • Shivering: skeletal muscles contract rapidly; respiration in the muscle cells releases heat (small, slow motion).
@@ -59,7 +62,7 @@ export function buildSkin({ quality = 'high' } = {}) {
 
   /* ── layer surfaces */
   const AX = -5.4, VX = -2.2;            // arteriole and venule of the detailed vascular unit
-  const LOOPS = [AX + 0.75, AX + 1.6];   // capillary loops (in dermal papillae)
+  const LOOPS = [AX + 0.75, AX + 1.6, AX + 2.45]; // capillary loops (in dermal papillae)
   const PAP = 0.85;                      // papilla spacing
   const surf = (x, z) => 0.05 * Math.sin(x * 1.3 + z * 0.7) + 0.035 * Math.sin(x * 2.9 - z * 1.7);
   const papilla = x => Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * (x - LOOPS[0]) / PAP), 1.6);
@@ -85,49 +88,104 @@ export function buildSkin({ quality = 'high' } = {}) {
   const muscle = new THREE.Group(); group.add(muscle);
   for (let i = 0; i < 5; i++) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, W - 0.4, 18), bioMat({ color: PAL.muscle, map: musStrip, roughness: 0.6 })); f.rotation.z = Math.PI / 2; f.position.set(0, -7.85 - (i % 2) * 0.8, -3.6 + i * 0.85); f.userData.pick = 'skeletal muscle (shivers when cold)'; muscle.add(f); }
 
-  /* ── blood vessels: one connected network */
-  const art = bioMat({ color: PAL.artery, roughness: 0.42 }), vein = bioMat({ color: PAL.vein, roughness: 0.42 });
-  const capMat = bioMat({ color: 0xd04a52, roughness: 0.45 });
-  const tube = (pts, r, mat, pick, seg = 64) => { const m = new THREE.Mesh(new THREE.TubeGeometry(curve(pts), seg, r, 12, false), mat); m.userData.pick = pick; group.add(m); return m; };
-  const yArt = -4.95, yVein = -5.55, ySh = -3.75, yLow = -3.3;  // deep vessels, shunt level, start of the constricting segment
-  const ySup = -1.55, yVen = -1.7;                               // superficial arteriole and venule (just below the papillae)
-  const zA = ZC - 0.02, zVn = ZC + 0.22;                         // arterial side slightly behind the venous side
-  const artPts = [V(x0, yArt + 0.05, zA), V(-4, yArt, zA), V(0, yArt + 0.08, zA), V(x1, yArt, zA)];
-  const veinPts = [V(x0, yVein, zVn), V(-4, yVein - 0.05, zVn), V(0, yVein, zVn), V(x1, yVein + 0.05, zVn)];
-  tube(artPts, 0.3, art, 'small artery (deep vascular plexus)', 80);
-  tube(veinPts, 0.36, vein, 'small vein (deep vascular plexus)', 80);
-  // arteriole: lower part (fixed), then the constricting segment (diameter changes) up to the superficial arteriole
-  const cyl = (a, b, r, mat) => { const d = b.clone().sub(a), L = d.length(); const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 18, 1), mat); m.position.copy(a).lerp(b, 0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); group.add(m); return m; };
-  cyl(V(AX, yArt, zA), V(AX, yLow - 0.02, zA), 0.2, art).userData.pick = 'arteriole (from the deep artery)';
-  const RA = 0.19; // arteriole radius when normal (scale 1)
-  const arteriole = cyl(V(AX, yLow, zA), V(AX, ySup, zA), RA, art); arteriole.userData.pick = 'arteriole supplying the skin capillaries: its diameter changes';
-  const ringGeo = new THREE.TorusGeometry(RA + 0.015, 0.045, 6, 20); ringGeo.rotateX(Math.PI / 2);
+  /* ── blood vessels: ONE connected network (V1.1.1)
+   * Each vessel is a tube built around a centre line. A branch's centre line starts ON its parent's centre line (and the
+   * branch flares slightly where it leaves, like a real junction), bends are part of the same tube, and the terminal
+   * arteriole runs on into the last capillary loop while the first loop runs on into the venule, so every lumen is
+   * continuous. Colour changes gradually from oxygenated (red) through the capillary loops (purple) to deoxygenated
+   * (blue). The red blood cells follow exactly these centre lines. Vasodilation/constriction changes only the RADIUS of
+   * the arteriole's muscular segment: no centre line ever moves, so the vessel depth never changes. */
+  const yArt = -4.95, yVein = -5.5, ySh = -3.75, yLow = -3.35;   // deep vessels, shunt level, start of the constricting segment
+  const ySup = -1.55, yVen = -1.72;                              // superficial arteriole and venule (just below the papillae)
+  const zA = ZF + 0.2, zVn = ZF + 0.44;                           // on the cut face; arterial side slightly behind the venous side
+  const zDA = ZF + 0.02, zDV = ZF + 0.28;                         // deep plexus: half set into the cut face
+  const yBend = ySup - 0.45;                                      // top of the constricting segment (start of the bend)
+  const RED = new THREE.Color(0xc4283a), PURP = new THREE.Color(0x8c3672), BLUE = new THREE.Color(0x33479c), tmpC = new THREE.Color();
+  const mix3 = (t) => t < 0.5 ? tmpC.copy(RED).lerp(PURP, t * 2) : tmpC.copy(PURP).lerp(BLUE, t * 2 - 1);
+  const vesMat = bioMat({ color: 0xffffff, vertexColors: true, roughness: 0.35, side: THREE.DoubleSide, transparent: true, opacity: 0.62 }); vesMat.depthWrite = false; // translucent walls: the blood cells can be seen inside the lumen
+  const vessels = [];
+  function vessel(pts, rFn, colFn, pick, seg = 80, radial = 14) {
+    const crv = curve(pts), fr = crv.computeFrenetFrames(seg, false), RN = radial + 1;
+    const C = [], N = [], pos = new Float32Array((seg + 1) * RN * 3), nor = new Float32Array(pos.length), col = new Float32Array(pos.length), idx = [];
+    for (let i = 0; i <= seg; i++) { C.push(crv.getPointAt(i / seg)); for (let j = 0; j <= radial; j++) { const a = j / radial * Math.PI * 2; const d = fr.normals[i].clone().multiplyScalar(Math.cos(a)).addScaledVector(fr.binormals[i], Math.sin(a)); N.push(d); nor.set([d.x, d.y, d.z], (i * RN + j) * 3); } }
+    for (let i = 0; i < seg; i++) for (let j = 0; j < radial; j++) { const a = i * RN + j, b = a + RN; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, vesMat); m.userData.pick = pick; m.frustumCulled = false; group.add(m);
+    const v = { crv, C, seg, mesh: m, rFn, colFn, len: crv.getLength(),
+      shape(dil) { for (let i = 0; i <= seg; i++) { const r = rFn(C[i], i / seg, dil); for (let j = 0; j < RN; j++) { const d = N[i * RN + j], o = (i * RN + j) * 3; pos[o] = C[i].x + d.x * r; pos[o + 1] = C[i].y + d.y * r; pos[o + 2] = C[i].z + d.z * r; } } g.attributes.position.needsUpdate = true; g.computeBoundingSphere(); },
+      colour(dil) { for (let i = 0; i <= seg; i++) { const c = colFn(i / seg, C[i], dil); for (let j = 0; j < RN; j++) col.set([c.r, c.g, c.b], (i * RN + j) * 3); } g.attributes.color.needsUpdate = true; },
+      // parameter (0…1) of the centre-line sample nearest a point: used to join paths and to route blood cells
+      uAt(p) { let best = 0, bd = 1e9; for (let i = 0; i <= 400; i++) { const d = crv.getPointAt(i / 400).distanceToSquared(p); if (d < bd) { bd = d; best = i / 400; } } return best; } };
+    vessels.push(v); return v;
+  }
+  const lerp = (a, b, t) => a + (b - a) * t, smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const flare = (p, q, r, w = 0.12) => 1 + 0.45 * Math.exp(-((p.distanceTo(q) / w) ** 2)); // widening where a branch leaves its parent
+  const CAP = 0.08;                                                                          // capillary radius
+  const loopUp = (x, z0) => { const top = loopTop(x); return [V(x - 0.13, ySup + 0.25, z0), V(x - 0.13, (ySup + top) / 2, z0 + 0.04), V(x - 0.1, top - 0.08, zA + 0.1), V(x, top, zA + 0.12), V(x + 0.1, top - 0.08, zA + 0.14), V(x + 0.13, (yVen + top) / 2, zVn - 0.04), V(x + 0.13, yVen + 0.25, zVn)]; };
+  const loopTop = x => epiBot(x, ZF) - 0.14;
+  // deep (subcutaneous) plexus: small artery and its companion vein
+  const deepMat = bioMat({ color: 0xffffff, vertexColors: true, roughness: 0.35, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }); deepMat.depthWrite = false;
+  const deepArt = vessel([V(x0, yArt + 0.05, zDA), V(-4, yArt, zDA), V(0, yArt + 0.08, zDA), V(x1, yArt, zDA)], () => 0.19, () => RED, 'small artery (deep vascular plexus)', 120); deepArt.mesh.material = deepMat;
+  const deepVein = vessel([V(x0, yVein, zDV), V(-4, yVein - 0.05, zDV), V(0, yVein, zDV), V(x1, yVein + 0.05, zDV)], () => 0.23, () => BLUE, 'small vein (deep vascular plexus)', 120); deepVein.mesh.material = deepMat;
+  // arteriole: rises from the deep artery, its muscular segment (yLow → yBend) changes diameter, bends into the
+  // superficial (sub-papillary) arteriole, which runs on as the terminal arteriole into the last capillary loop
+  const AJ = deepArt.crv.getPointAt(deepArt.uAt(V(AX, yArt, zDA))), xLast = LOOPS[LOOPS.length - 1], xFirst = LOOPS[0];
+  const artPts = [AJ, V(AX, yArt + 0.6, zA), V(AX, ySh, zA), V(AX, yLow, zA), V(AX, -2.4, zA), V(AX, yBend, zA), V(AX + 0.12, ySup - 0.12, zA), V(AX + 0.45, ySup, zA), V(xFirst, ySup + 0.01, zA), V((xFirst + xLast) / 2, ySup, zA), V(xLast - 0.45, ySup, zA), V(xLast - 0.22, ySup + 0.06, zA), ...loopUp(xLast, zA), V(xLast + 0.13, yVen + 0.05, zVn), V(xLast + 0.13, yVen, zVn)];
+  const kDil = dil => 0.45 + dil * 1.15;                                                     // arteriole diameter: 0.45× … 1.6× normal
+  const RA = 0.19, RS = 0.11;
+  const loopT = (x, p) => p.x < x ? 0.08 + 0.42 * smoothstep(ySup, loopTop(x), p.y) : 0.5 + 0.45 * smoothstep(loopTop(x), yVen, p.y); // red → purple → blue round a loop
+  const arteriole = vessel(artPts, (p, u, dil) => {
+    const k = kDil(dil), rTop = RA * k, rSup = RS * (0.75 + 0.25 * k);
+    let r;
+    if (p.y < yBend && Math.abs(p.x - AX) < 0.06) r = RA * lerp(1, k, smoothstep(yLow - 0.2, yLow + 0.1, p.y)); // vertical: fixed part, then the muscular segment
+    else if (p.x < xLast - 0.45) r = lerp(rTop, rSup, smoothstep(AX, AX + 0.6, p.x));                           // bend → superficial arteriole
+    else r = p.x > xLast - 0.15 ? CAP : lerp(rSup, CAP, smoothstep(xLast - 0.45, xLast - 0.15, p.x));            // terminal arteriole → capillary loop
+    return r * flare(p, AJ, r);
+  }, (u, p) => mix3(p.x < xLast - 0.2 ? 0 : loopT(xLast, p)), 'arteriole: its muscular segment changes diameter', 220);
+  // superficial venule: begins as the first capillary loop, collects the other loops, then descends to the deep vein
+  const VJ = deepVein.crv.getPointAt(deepVein.uAt(V(VX, yVein, zDV))); // venule ends exactly on the vein's centre line
+  const venPts = [...loopUp(xFirst, zA), V(xFirst + 0.13, yVen + 0.05, zVn), V(xFirst + 0.35, yVen, zVn), V((xFirst + VX) / 2, yVen - 0.02, zVn), V(VX - 0.45, yVen - 0.02, zVn), V(VX - 0.1, yVen - 0.15, zVn), V(VX, yVen - 0.5, zVn), V(VX, -2.6, zVn), V(VX, ySh, zVn), V(VX, yVein + 0.6, zVn), VJ];
+  // the first point of venPts is ON the superficial arteriole's centre line (xFirst − 0.13, ySup)
+  venPts[0] = V(xFirst - 0.13, ySup, zA);
+  const venule = vessel(venPts, (p) => {
+    let r;
+    if (p.x < xFirst + 0.2 && p.y > yVen + 0.03) r = CAP;                                        // the first capillary loop
+    else if (p.y > yVen - 0.12) r = lerp(CAP, 0.12, smoothstep(xFirst + 0.1, xFirst + 0.6, p.x));  // superficial venule
+    else r = lerp(0.12, 0.17, smoothstep(yVen - 0.1, yVen - 0.8, p.y));                            // descending venule
+    return r * flare(p, venPts[0], r, 0.1) * flare(p, VJ, r);
+  }, (u, p) => mix3(p.x < xFirst + 0.2 && p.y > yVen + 0.03 ? loopT(xFirst, p) : lerp(0.95, 1, smoothstep(xFirst + 0.2, VX, p.x))), 'venule: collects blood from the capillary loops', 220);
+  // the other capillary loops: each from the superficial arteriole to the superficial venule
+  const midLoops = LOOPS.slice(1, -1).map(x => { const pts = [V(x - 0.13, ySup, zA), ...loopUp(x, zA), V(x + 0.13, yVen, zVn)];
+    return vessel(pts, (p) => CAP * flare(p, pts[0], CAP, 0.09) * flare(p, pts[pts.length - 1], CAP, 0.09), (u, p) => mix3(loopT(x, p)), 'capillary loop near the skin surface (heat is transferred from the blood here)', 60); });
+  // shunt vessel (arteriovenous anastomosis): leaves the arteriole BELOW its muscular segment and joins the descending venule
+  const SA = V(AX, ySh, zA), SV = V(VX, ySh, zVn);
+  const shuntPts = [SA, V(AX + 0.45, ySh - 0.22, zA + 0.05), V((AX + VX) / 2, ySh - 0.3, (zA + zVn) / 2), V(VX - 0.45, ySh - 0.22, zVn - 0.05), SV];
+  const shunt = vessel(shuntPts, (p) => 0.11 * flare(p, SA, 0.11) * flare(p, SV, 0.11), (u) => mix3(0.15 + 0.7 * smoothstep(0.55, 1, u)), 'shunt vessel: an alternative route from the arteriole to the venule, bypassing the surface capillaries', 60);
+  vessels.forEach(v => { v.shape(0.5); v.colour(0.5); });
+  // smooth-muscle rings on the arteriole's muscular segment
+  const ringGeo = new THREE.TorusGeometry(1, 0.22, 6, 20); ringGeo.rotateX(Math.PI / 2);
   const ringMat = bioMat({ color: 0xe08a86, roughness: 0.55 });
-  const NR = 7; const rings = new THREE.InstancedMesh(ringGeo, ringMat, NR); rings.userData.pick = 'ring of smooth muscle in the arteriole wall'; group.add(rings);
-  // superficial arteriole and capillary loops into the papillae, superficial venule, venule down to the vein
-  const supArt = [V(AX, ySup, zA), V(AX + 0.35, ySup + 0.05, zA), V(LOOPS[1] + 0.25, ySup + 0.02, zA)];
-  tube(supArt, 0.1, art, 'small arteriole under the epidermis', 20);
-  const supVen = [V(LOOPS[0] - 0.25, yVen, zVn), V(VX - 0.4, yVen - 0.02, zVn), V(VX, yVen - 0.1, zVn)];
-  tube(supVen, 0.11, vein, 'small venule under the epidermis', 20);
-  const loopTop = x => epiBot(x, ZF) - 0.12;
-  const loopPts = x => [V(x - 0.13, ySup, zA), V(x - 0.13, (ySup + loopTop(x)) / 2, zA + 0.05), V(x - 0.09, loopTop(x) - 0.05, zA + 0.1), V(x, loopTop(x), zA + 0.12), V(x + 0.09, loopTop(x) - 0.05, zA + 0.14), V(x + 0.13, (yVen + loopTop(x)) / 2, zVn - 0.05), V(x + 0.13, yVen, zVn)];
-  const capCrvs = LOOPS.map(x => { const pts = loopPts(x); const m = tube(pts, 0.085, capMat, 'capillary loop near the skin surface (heat is transferred from the blood here)', 40); return curve(pts); });
-  tube([V(VX, yVen - 0.1, zVn), V(VX, (yVen + yVein) / 2, zVn), V(VX, yVein, zVn)], 0.17, vein, 'venule (to the deep vein)', 20);
-  // shunt vessel: from the arteriole BELOW its constricting segment to the venule
-  const shuntPts = [V(AX, ySh, zA), V(AX + 0.8, ySh - 0.1, (zA + zVn) / 2), V(VX - 0.8, ySh - 0.1, (zA + zVn) / 2), V(VX, ySh, zVn)];
-  const shunt = tube(shuntPts, 0.12, bioMat({ color: 0xb8384a, roughness: 0.5 }), 'shunt vessel: lets blood bypass the surface capillaries', 30);
+  const NR = 6; const rings = new THREE.InstancedMesh(ringGeo, ringMat, NR); rings.userData.pick = 'ring of smooth muscle in the arteriole wall'; group.add(rings);
+  const ringY = i => yLow + 0.15 + i * (yBend - yLow - 0.35) / (NR - 1);
 
-  // red blood cells: every route stays inside the lumen (offsets are smaller than the narrowest vessel on the route)
-  const rbcGeo = new THREE.SphereGeometry(0.065, 10, 6); rbcGeo.scale(1, 0.45, 1);
-  const pathPts = (...segs) => segs.flat();
-  const inArt = [V(AX - 2.6, yArt + 0.04, zA), V(AX - 0.4, yArt, zA), V(AX, yArt + 0.2, zA)];
-  const outVein = [V(VX, yVein + 0.2, zVn), V(VX + 0.4, yVein, zVn), V(VX + 2.6, yVein, zVn)];
-  const surfRoutes = LOOPS.map(x => curve(pathPts(inArt, [V(AX, ySh, zA), V(AX, ySup - 0.05, zA), V(AX + 0.3, ySup, zA)], loopPts(x), [V(VX - 0.3, yVen - 0.03, zVn), V(VX, yVen - 0.25, zVn)], outVein)));
-  const shuntRoute = curve(pathPts(inArt, [V(AX, ySh + 0.12, zA)], shuntPts.slice(1, 3), [V(VX, ySh - 0.12, zVn)], outVein));
-  const routes = [...surfRoutes, shuntRoute]; const lens = routes.map(r => r.getLength());
-  const N = low ? 60 : 110;
+  // red blood cells: routes are made of the vessels' own centre lines, so cells are always inside a lumen
+  const rbcGeo = new THREE.SphereGeometry(0.055, 10, 6); rbcGeo.scale(1, 0.45, 1);
+  const piece = (v, ua, ub) => { const out = [], n = Math.max(2, Math.ceil(Math.abs(ub - ua) * v.len / 0.04)); for (let i = 0; i <= n; i++) out.push(v.crv.getPointAt(ua + (ub - ua) * i / n)); return out; };
+  class Route { constructor(pts) { this.p = pts; this.c = [0]; for (let i = 1; i < pts.length; i++) this.c.push(this.c[i - 1] + pts[i].distanceTo(pts[i - 1])); this.L = this.c[this.c.length - 1]; }
+    at(u, out) { const s = u * this.L; let lo = 0, hi = this.c.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (this.c[m] <= s) lo = m; else hi = m; } const t = (s - this.c[lo]) / Math.max(1e-6, this.c[hi] - this.c[lo]); return out.copy(this.p[lo]).lerp(this.p[hi], t); } }
+  const uArtIn = deepArt.uAt(AJ), uVeinOut = deepVein.uAt(VJ);
+  const inA = piece(deepArt, Math.max(0, uArtIn - 0.16), uArtIn), outV = piece(deepVein, uVeinOut, Math.min(1, uVeinOut + 0.16));
+  const surfRoutes = [
+    new Route([...inA, ...piece(arteriole, 0, arteriole.uAt(venPts[0])), ...piece(venule, 0, 1), ...outV]),
+    ...midLoops.map(l => new Route([...inA, ...piece(arteriole, 0, arteriole.uAt(l.C[0])), ...piece(l, 0, 1), ...piece(venule, venule.uAt(l.C[l.C.length - 1]), 1), ...outV])),
+    new Route([...inA, ...piece(arteriole, 0, 1), ...piece(venule, venule.uAt(arteriole.C[arteriole.C.length - 1]), 1), ...outV])
+  ];
+  const shuntRoute = new Route([...inA, ...piece(arteriole, 0, arteriole.uAt(SA)), ...piece(shunt, 0, 1), ...piece(venule, venule.uAt(SV), 1), ...outV]);
+  const routes = [...surfRoutes, shuntRoute];
+  const N = low ? 70 : 130;
   const cells = new THREE.InstancedMesh(rbcGeo, bioMat({ color: PAL.blood, roughness: 0.4 }), N); cells.userData.pick = 'red blood cells'; cells.frustumCulled = false; group.add(cells);
-  const cellData = Array.from({ length: N }, (_, i) => ({ u: R(), k: i / N, loop: i % LOOPS.length, spin: new THREE.Euler(R() * 6, R() * 6, 0), off: V((R() - 0.5) * 0.03, (R() - 0.5) * 0.03, (R() - 0.5) * 0.03) }));
+  const cellData = Array.from({ length: N }, (_, i) => ({ u: R(), k: i / N, loop: i % surfRoutes.length, spin: new THREE.Euler(R() * 6, R() * 6, 0), off: V((R() - 0.5) * 0.02, (R() - 0.5) * 0.02, (R() - 0.5) * 0.02) }));
+  let shapedDil = -1;
 
   /* ── heat transfer arrows above the capillary loops (size and opacity follow surface blood flow) */
   const heat = new THREE.Group(); group.add(heat);
@@ -139,28 +197,30 @@ export function buildSkin({ quality = 'high' } = {}) {
   const pilMat = bioMat({ color: 0xc8605e, roughness: 0.55 });
   const sebMat = bioMat({ color: 0xf2df9a, roughness: 0.5 });
   const spindle = new THREE.LatheGeometry(Array.from({ length: 13 }, (_, i) => { const t = i / 12; return new THREE.Vector2(Math.max(0.004, 0.12 * Math.pow(Math.sin(Math.PI * t), 0.8)), t - 0.5); }), 12);
-  const FL = 2.6;                          // follicle length below the surface
-  const TILT_FLAT = 0.95, TILT_UP = 0.42;  // angle of the hair from the vertical (radians): relaxed (flat) → raised
+  const FL = 3.2;                          // follicle length below the surface (reaches the deep dermis)
+  const TILT_FLAT = 0.6, TILT_UP = 0.22;  // angle of the hair from the vertical (radians): relaxed (flat) → raised
   const hairUnits = [];
   const makeHair = (hx, hz, sectioned) => {
     const top = V(hx, surf(hx, hz) - 0.02, hz);
     const pivot = new THREE.Group(); pivot.position.copy(top); group.add(pivot);
-    const shaftPts = [V(0, -FL + 0.25, 0), V(0, -1.2, 0), V(0, 0, 0), V(0.02, 1.1, 0), V(0.12, 2.1, -0.04), V(0.3, 2.9, -0.1)];
+    const shaftPts = [V(0, -FL + 0.25, 0), V(0, -1.2, 0), V(0, 0, 0), V(0.05, 0.9, 0), V(0.3, 1.8, -0.04), V(0.75, 2.55, -0.1)]; // the shaft curves over as it grows out
     const shaft = new THREE.Mesh(new THREE.TubeGeometry(curve(shaftPts), 40, 0.05, 8, false), hairMat); shaft.userData.pick = 'hair shaft (dead cells containing keratin)'; pivot.add(shaft);
     if (sectioned) {
-      const foll = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, FL, 16, 1, true), follMat); foll.position.y = -FL / 2; foll.userData.pick = 'hair follicle'; pivot.add(foll);
+      const foll = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, FL - 0.1, 16, 1, true), follMat); foll.position.y = -0.1 - (FL - 0.1) / 2; foll.userData.pick = 'hair follicle'; pivot.add(foll); // opens just below the surface: the shaft emerges through the epidermis
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.27, 18, 12), follMat); bulb.scale.set(1, 1.25, 1); bulb.position.y = -FL; bulb.userData.pick = 'hair bulb (where the hair grows)'; pivot.add(bulb);
       const pap = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), bioMat({ color: 0xc0505a })); pap.position.y = -FL - 0.08; pivot.add(pap);
-      const seb = new THREE.Group(); [[0, 0, 0.17], [-0.12, 0.16, 0.13], [-0.06, -0.15, 0.13]].forEach(([dx, dy, r]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), sebMat); m.position.set(-0.26 + dx, dy, 0.05); seb.add(m); });
-      seb.position.y = -0.95; seb.children.forEach(m => m.userData.pick = 'sebaceous (oil) gland'); pivot.add(seb);
+      const seb = new THREE.Group(); [[0, 0, 0.17], [-0.12, 0.16, 0.13], [-0.06, -0.15, 0.13]].forEach(([dx, dy, r]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), sebMat); m.position.set(0.27 - dx, dy, 0.05); seb.add(m); }); // on the same side as the arrector pili, above its attachment
+      seb.position.y = -0.85; seb.children.forEach(m => m.userData.pick = 'sebaceous (oil) gland'); pivot.add(seb);
       const pili = new THREE.Mesh(spindle, pilMat); pili.userData.pick = 'arrector pili muscle: contracts in the cold to raise the hair'; group.add(pili);
-      const fixB = V(hx + 1.05, epiBot(hx + 1.05, hz) - 0.12, hz + 0.02); // fixed end: just under the epidermis, on the side the hair slopes towards
-      hairUnits.push({ pivot, pili, fixB, attachLocal: V(0.14, -1.75, 0), L0: 0 });
+      // arrector pili: from the follicle (at the bulge, below the sebaceous gland) obliquely up to the papillary dermis just
+      // under the epidermis, on the side the hair slopes towards; both ends stay in the tissue and in the follicle's plane
+      const fixB = V(hx + 0.55, epiBot(hx + 0.55, hz) - 0.14, hz);
+      hairUnits.push({ pivot, pili, fixB, attachLocal: V(0.17, -2.0, 0), L0: 0 });
     } else hairUnits.push({ pivot });
     pivot.rotation.z = -TILT_FLAT;
     return pivot;
   };
-  const sectioned = low ? [0.9] : [0.9, 7.2];
+  const sectioned = low ? [1.2] : [1.2, 7.2];
   sectioned.forEach(x => makeHair(x, ZC + 0.02, true));
   const extraHairs = low ? 6 : 14; for (let i = 0; i < extraHairs; i++) makeHair(x0 + 0.8 + R() * (W - 1.6), -1.2 - R() * 3.0, false);
 
@@ -213,7 +273,7 @@ export function buildSkin({ quality = 'high' } = {}) {
     lab('Epidermis', V(x0 + 0.9, -0.3, ZF + 0.1), 4), lab('Dermis', V(x0 + 0.9, -2.8, ZF + 0.1), 4), lab('Subcutaneous fat', V(x0 + 1.3, -6.1, ZF + 0.2), 3), lab('Skeletal muscle', V(x0 + 1.6, -8.3, 1.2), 3),
     lab('Arteriole', V(AX - 0.6, -2.5, zA + 0.3), 6), lab('Capillaries', V(LOOPS[0], ySup + 0.15, zA + 0.4), 6), lab('Venule', V(VX + 0.4, -2.5, zVn + 0.2), 2), lab('Shunt vessel', V((AX + VX) / 2, ySh - 0.35, zVn + 0.2), 3),
     lab('Sweat gland', V(g0.SX, -4.75, ZC + 0.4), 6), lab('Sweat duct', V(g0.SX - 0.1, -2.6, ZC + 0.3), 2), lab('Sweat pore', g0.pore.clone().add(V(0, 0.3, 0)), 1),
-    lab('Hair', V(sectioned[0] + 1.6, 1.3, ZC), 2), lab('Hair follicle', V(sectioned[0] - 0.9, -1.9, ZC + 0.3), 2), lab('Arrector pili muscle', V(sectioned[0] + 0.4, -1.55, ZC + 0.3), 2), lab('Sebaceous gland', V(sectioned[0] - 0.5, -0.45, ZC + 0.3), 0),
+    lab('Hair', V(sectioned[0] + 1.6, 1.3, ZC), 2), lab('Hair follicle', V(sectioned[0] - 1.3, -2.0, ZC + 0.3), 2), lab('Arrector pili muscle', V(sectioned[0] + 0.85, -1.35, ZC + 0.3), 2), lab('Sebaceous gland', V(sectioned[0] - 0.05, -0.7, ZC + 0.3), 0),
     lab('Thermoreceptors', V(TX, epiBot(TX, ZF) - 0.3, ZC + 0.3), 5), lab('To the thermoregulatory centre →', V(TX + 2.8, -4.4, ZC + 0.4), 3)
   ];
 
@@ -226,15 +286,14 @@ export function buildSkin({ quality = 'high' } = {}) {
     const hairTarget = clamp(Math.max((0.5 - S.dilation) / 0.3, S.shiver * 1.2), 0, 1);
     cur.hair = approach(cur.hair, hairTarget, dt, 1.4);
     // arteriole diameter: 0.45× (constricted) … 1.6× (dilated); x/z scale only — position never changes
-    const k = 0.45 + cur.dil * 1.15; arteriole.scale.set(k, 1, k);
-    const dd = new THREE.Object3D(); for (let i = 0; i < NR; i++) { dd.position.set(AX, yLow + 0.12 + i * (ySup - yLow - 0.24) / (NR - 1), zA); dd.scale.set(k, 1 + (1 - k) * 0.4, k); dd.updateMatrix(); rings.setMatrixAt(i, dd.matrix); } rings.instanceMatrix.needsUpdate = true;
+    if (Math.abs(cur.dil - shapedDil) > 0.003) { shapedDil = cur.dil; arteriole.shape(cur.dil); } // radius only: centre lines (and depth) never move
+    const kk = RA * kDil(cur.dil) + 0.02; const dd = new THREE.Object3D(); for (let i = 0; i < NR; i++) { dd.position.set(AX, ringY(i), zA); dd.scale.set(kk, kk * (1 + (1 - kDil(cur.dil)) * 0.3), kk); dd.updateMatrix(); rings.setMatrixAt(i, dd.matrix); } rings.instanceMatrix.needsUpdate = true;
     ringMat.color.set(cur.dil < 0.4 ? 0xc85a5a : 0xe8a0a0); // contracted rings: darker AND the vessel is visibly narrower (shape, not colour only)
-    capMat.color.setHSL(0.99, 0.62, 0.32 + cur.dil * 0.16);
     const surfShare = clamp(0.08 + cur.dil * 0.84, 0.05, 0.95);
     for (let i = 0; i < N; i++) {
-      const c = cellData[i]; const surf_ = c.k < surfShare; const ri = surf_ ? c.loop : routes.length - 1; const crv = routes[ri], L = lens[ri];
+      const c = cellData[i]; const surf_ = c.k < surfShare; const ri = surf_ ? c.loop : routes.length - 1; const rt = routes[ri], L = rt.L;
       c.u = (c.u + dt * 0.11 * (12 / L) * (S.playing ? 1 : 0)) % 1;
-      crv.getPointAt(c.u, P); P.add(c.off); c.spin.x += dt * 0.8; Q.setFromEuler(c.spin);
+      rt.at(c.u, P); P.add(c.off); c.spin.x += dt * 0.8; Q.setFromEuler(c.spin);
       const edge = Math.min(1, c.u * 14, (1 - c.u) * 14); Sc.setScalar(Math.max(0.001, edge)); M4.compose(P, Q, Sc); cells.setMatrixAt(i, M4);
     }
     cells.instanceMatrix.needsUpdate = true;
@@ -270,7 +329,6 @@ export function buildSkin({ quality = 'high' } = {}) {
     const rate = 0.25 + Math.min(1.2, Math.abs(S.skinTemp - 33) * 0.12);
     const Ln = nPath.total, sp = 3.2, gap = Ln / sp / rate;
     const fronts = []; for (let k2 = 0; k2 < 3; k2++) { const tt = (T + k2 * gap) % (gap * 3); const s = tt * sp; if (s < Ln + 0.3) fronts.push(s); } nPath.setFronts(fronts);
-    shunt.visible = true;
   }
   apply(0);
 
@@ -293,12 +351,13 @@ export function buildSkin({ quality = 'high' } = {}) {
     legend: [
       { label: 'Arteriole: its diameter changes — it does not move', color: PAL.artery },
       { label: 'Vein / venule', color: PAL.vein },
+      { label: 'Blood colour changes gradually: red (oxygenated) → purple (capillaries) → blue (deoxygenated)', color: 0x8c3672 },
       { label: 'Orange arrows: thermal energy transferred to the surroundings', color: 0xff9a4a },
       { label: 'Pale blue: sweat (water evaporates from it)', color: 0xbfe6ff },
       { label: 'Arrector pili muscle (raises the hair)', color: 0xc8605e },
       { label: 'Gold band: nerve impulse from a thermoreceptor', color: PAL.impulse }
     ],
-    legendNote: 'Section of skin about 4 mm deep; structures simplified and enlarged for clarity. Vessel changes are in diameter only — skin capillaries do not move towards or away from the surface.',
+    legendNote: 'Section of skin about 4 mm deep; structures simplified and enlarged for clarity. Vessel changes are in diameter only — skin capillaries do not move towards or away from the surface. The shunt vessel shows an alternative route from arteriole to venule that bypasses the surface capillaries; real skin has many capillary beds and they are not all identical. Vessel walls are drawn see-through so the blood cells can be seen.',
     views: {
       overview: { pos: [1.5, 2.6, 21], target: [0, -3.3, 0], fov: 46 },
       vessels: { pos: [-2.9, -0.7, 12.2], target: [-2.9, -2.5, 0], fov: 46 },
@@ -307,12 +366,16 @@ export function buildSkin({ quality = 'high' } = {}) {
       hair: { pos: [1.4, -0.2, 7], target: [0.6, -1.0, 0], fov: 44 },
       sweat: { pos: [3.0, -1.0, 8.5], target: [2.6, -2.0, 0], fov: 46 },
       receptor: { pos: [4.8, -1.2, 5.5], target: [4.4, -1.6, 0], fov: 44 },
-      muscle: { pos: [0, -6.2, 10], target: [0, -7.8, 0], fov: 44 }
+      muscle: { pos: [0, -6.2, 10], target: [0, -7.8, 0], fov: 44 },
+      junction: { pos: [AX + 1.3, ySh + 0.9, 4.0], target: [AX + 0.6, ySh - 0.15, zA], fov: 44 },   // close-up: arteriole → shunt junction
+      deepJunction: { pos: [AX + 1.2, yArt + 1.1, 4.4], target: [AX + 0.5, yArt + 0.1, zA], fov: 44 }, // close-up: deep artery → arteriole
+      venousJunction: { pos: [VX - 1.0, ySh - 0.4, 4.4], target: [VX - 0.3, ySh - 0.7, zVn], fov: 46 }, // close-up: shunt → venule → deep vein
+      capillaryClose: { pos: [-3.85, -0.75, 4.6], target: [-3.85, -1.3, zA], fov: 44 }                 // close-up: capillary loops joining arteriole and venule
     },
     anchors: anchors({ epidermis: [x0 + 2, -0.35, ZF + 0.1], dermis: [x0 + 2.2, -2.6, ZF + 0.1], fat: [x0 + 2.4, -6.0, ZF + 0.2], muscle: [-3, -7.9, 1.4], arteriole: [AX, -2.9, zA + 0.25], rings: [AX, -2.2, zA + 0.3],
       capillaries: [LOOPS[1], loopTop(LOOPS[1]) - 0.1, zA + 0.2], shunt: [(AX + VX) / 2, ySh, zVn + 0.1], artery: [-2, yArt, zA + 0.3], vein: [1, yVein, zVn + 0.3], venule: [VX, -2.8, zVn + 0.1],
       sweatGland: [g0.SX, -4.25, ZC + 0.3], sweatDuct: [g0.SX - 0.05, -2.3, ZC + 0.15], sweat: [g0.pore.x + 0.5, 0.3, -0.8], pore: g0.pore, evaporation: [g0.pore.x, 1.6, -0.6], heat: [-4.2, 1.4, -1.0],
-      hair: [sectioned[0] + 1.2, 0.9, ZC], follicle: [sectioned[0] - 0.7, -1.6, ZC + 0.2], arrectorPili: [sectioned[0] + 0.5, -1.15, ZC + 0.2],
+      hair: [sectioned[0] + 1.2, 0.9, ZC], follicle: [sectioned[0] - 1.0, -1.9, ZC + 0.2], arrectorPili: [sectioned[0] + 0.8, -1.3, ZC + 0.2],
       thermoreceptor: [TX, epiBot(TX, ZF) - 0.25, ZC + 0.2], sensoryNerve: [TX + 0.5, -3.9, ZC + 0.2] }),
     update(dt) { if (S.playing) T += dt; apply(dt); },
     setOption(k, v) {
@@ -326,6 +389,28 @@ export function buildSkin({ quality = 'high' } = {}) {
       apply(0);
     },
     getState() { return { preset: S.preset, dilation: +cur.dil.toFixed(2), sweat: +cur.sweat.toFixed(2), shiver: +cur.shiver.toFixed(2), hairRaised: +cur.hair.toFixed(2), arterioleDiameterRel: +(0.45 + cur.dil * 1.15).toFixed(2), skinTemp: S.skinTemp, coreTemp: S.coreTemp, ...words() }; },
+    // geometry self-check (used by the regression tests): every red blood cell inside a lumen, every branch starting and
+    // ending on its parent's centre line, centre lines unchanged by dilation, arrector pili ends inside the dermis
+    selfCheck() {
+      const samples = vessels.map(v => v.C.map((c, i) => ({ c, r: v.rFn(c, i / v.seg, cur.dil) })));
+      let worst = -1;
+      for (let i = 0; i < N; i++) { cells.getMatrixAt(i, M4); P.setFromMatrixPosition(M4); if (M4.elements[0] ** 2 + M4.elements[1] ** 2 + M4.elements[2] ** 2 < 1e-4) continue; // hidden (scale 0)
+        let best = 1e9; for (const sm of samples) for (let k = 0; k < sm.length - 1; k++) { const a = sm[k], b = sm[k + 1]; const ab = b.c.clone().sub(a.c), t = clamp(P.clone().sub(a.c).dot(ab) / ab.lengthSq(), 0, 1); const q = a.c.clone().addScaledVector(ab, t); const r = a.r + (b.r - a.r) * t; best = Math.min(best, P.distanceTo(q) + 0.055 * 0.45 - r); }
+        worst = Math.max(worst, best); }
+      const near = (v, p) => { let d = 1e9; for (let k = 0; k < v.C.length - 1; k++) { const a = v.C[k], ab = v.C[k + 1].clone().sub(a); const t = clamp(p.clone().sub(a).dot(ab) / ab.lengthSq(), 0, 1); d = Math.min(d, p.distanceTo(a.clone().addScaledVector(ab, t))); } return d; };
+      const gaps = { arterioleOnArtery: near(deepArt, arteriole.C[0]), venuleOnVein: near(deepVein, venule.C[venule.seg]), firstLoopOnArteriole: near(arteriole, venule.C[0]), lastLoopOnVenule: near(venule, arteriole.C[arteriole.seg]),
+        shuntOnArteriole: near(arteriole, shunt.C[0]), shuntOnVenule: near(venule, shunt.C[shunt.seg]), ...Object.fromEntries(midLoops.flatMap((l, i) => [[`loop${i + 2}OnArteriole`, near(arteriole, l.C[0])], [`loop${i + 2}OnVenule`, near(venule, l.C[l.seg])]])) };
+      const u = hairUnits.find(h => h.pili); u.pivot.updateMatrixWorld(); const att = u.attachLocal.clone().applyMatrix4(u.pivot.matrixWorld);
+      const inDermis = p => p.y < epiBot(p.x, p.z) - 0.05 && p.y > dermBot(p.x, p.z);
+      // no unintended intersections: walls of different vessels never overlap away from their junctions
+      const joints = [arteriole.C[0], venule.C[0], venule.C[venule.seg], arteriole.C[arteriole.seg], shunt.C[0], shunt.C[shunt.seg], ...midLoops.flatMap(l => [l.C[0], l.C[l.seg]])];
+      let minClear = 1e9, where = '';
+      for (let i = 0; i < samples.length; i++) for (let j = i + 1; j < samples.length; j++) for (const a of samples[i]) { if (joints.some(q => q.distanceTo(a.c) < 0.45)) continue;
+        for (const b of samples[j]) { if (joints.some(q => q.distanceTo(b.c) < 0.45)) continue; const c = a.c.distanceTo(b.c) - a.r - b.r; if (c < minClear) { minClear = c; where = `${vessels[i].mesh.userData.pick.split(':')[0]} / ${vessels[j].mesh.userData.pick.split(':')[0]}`; } } }
+      return { wallClearance: +minClear.toFixed(4), closestPair: where, cellMaxOutside: +worst.toFixed(4), junctionGaps: Object.fromEntries(Object.entries(gaps).map(([k, v]) => [k, +v.toFixed(4)])), arterioleCentre: arteriole.C.map(c => [+c.x.toFixed(4), +c.y.toFixed(4)]).filter((_, i) => i % 20 === 0),
+        pili: { attachInDermis: inDermis(att), fixedEndInDermis: inDermis(u.fixB), attachOnFollicle: Math.abs(u.attachLocal.x - (0.15 + 0.04 * (-u.attachLocal.y - 0.1) / (FL - 0.1))) < 0.03, length: +att.distanceTo(u.fixB).toFixed(3) },
+        hairTilt: +(-u.pivot.rotation.z).toFixed(3) };
+    },
     dispose() { }
   };
   return env;

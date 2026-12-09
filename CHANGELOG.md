@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.1.1 (2026-12-09): anatomical continuity corrections
+
+A correction release for three structures. Every other V1.1 feature, the stops, hotspots, questions and saved progress (same storage keys) are unchanged.
+
+- **Sagittal brain section rebuilt** (`js/scenes/brain.js`). It is now drawn as smooth anatomical paths at higher resolution (2048 px), following a standard midsagittal reference:
+  - The outer contour comes from the 3D hemisphere, with dips where sulci reach the surface.
+  - Gyri and sulci of the medial surface: cingulate, marginal, paracentral, subparietal, parieto-occipital, calcarine and others. Grey cortex lines the surface and both banks of every sulcus, over white matter.
+  - A thick C-shaped corpus callosum (rostrum, genu, body, splenium), with the fornix and the lateral ventricle beneath it.
+  - The thalamus sits inside the diencephalon, which merges into the midbrain. The hypothalamus has its mammillary body and the optic chiasm.
+  - The infundibulum joins the hypothalamus to a two-lobed pituitary.
+  - The midbrain has a tectum and the cerebral aqueduct. The pons has a rounded bulge at the front only, with a smooth back that forms the floor of the fourth ventricle.
+  - The medulla tapers smoothly into the spinal cord, which has a central canal.
+  - The cerebellum is cut through the vermis, with lobules, fissures, folia and a branching arbor vitae kept inside the grey layer. The cerebellar hemisphere beyond the cut shows around it.
+  - Spaces between structures read as empty space. The cut edges of the 3D parts no longer flicker through.
+  - New section labels: thalamus, corpus callosum, lateral ventricle, midbrain, pons, medulla oblongata, spinal cord, fourth ventricle, cortex (grey matter) and white matter.
+  - "Highlight region" now also tints the section. All hotspots and the MRI view are kept.
+- **Skin vascular network rebuilt** (`js/scenes/skin.js`). One connected network of tubes built on shared centre lines:
+  - The route runs deep artery → arteriole (muscular segment) → superficial arteriole → three capillary loops in the dermal papillae → superficial venule → venule → deep vein.
+  - The shunt leaves the arteriole below its muscular segment and joins the venule.
+  - Each branch starts on its parent's centre line and flares slightly where it leaves.
+  - The terminal arteriole runs on into the last loop, and the first loop runs on into the venule.
+  - Colour changes gradually from red (oxygenated) through purple to blue (deoxygenated).
+  - Vessel walls are see-through, so the red blood cells can be seen moving along the same centre lines, inside the lumen.
+  - Warm or cold changes only the radius of the arteriole's muscular segment. No centre line moves, so vessel depth never changes.
+  - New close-up views: deep junction, arteriole–shunt junction, venous junction and capillary loops.
+- **Hair follicle.** The follicle reaches the deep dermis. The shaft emerges through the epidermis. The sebaceous gland is on the muscle side. The arrector pili runs obliquely from the follicle wall at the bulge to the papillary dermis. In the cold it shortens and pulls the hair more upright, and both ends stay in the tissue. The sweat ducts stay continuous from the gland to the pore. The note that hair erection does little for humans is kept.
+- **Tests.** New `tests/continuity.e2e.mjs` checks the skin at both quality levels, including mid-transition, and the brain section:
+  - every red blood cell is inside a lumen;
+  - every junction is on its parent's centre line;
+  - no vessel walls intersect;
+  - the centre lines are unchanged by dilation;
+  - the arrector pili ends are in the dermis, the muscle shortens and the hair rises;
+  - the brain stem is continuous, with no gaps;
+  - the pons bulge, pituitary/infundibulum, fourth ventricle, corpus callosum and ventricle are where the anatomy puts them.
+
 ## 1.1.0 (2026-12-09): targeted refinement
 
 A refinement of V1.0, not a rebuild. Visual identity, curriculum coverage, investigations, questions, simulations, navigation, accessibility and saved progress are all kept (same storage keys).

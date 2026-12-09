@@ -141,3 +141,56 @@ The section uses the same profile and colours. Folia are parallel, gently curved
 **Eye.** The optical axis meets the retina at the fovea, where the image is focused. The optic disc is about 3 mm off-axis and has no receptors (blind spot).
 
 **IVF.** Stage magnifications are labelled: the ovary and uterus are near life size, and the eggs and embryos are about ×300. Transfer (placing an embryo in the uterus) is distinguished from implantation (embedding in the lining days later, which may not happen).
+
+## V1.1.1 anatomical continuity corrections
+
+**Sagittal brain (`brain.js`, `drawSection`).**
+- **Construction.** The section is drawn from smooth Catmull–Rom paths in world units, following a standard midsagittal reference.
+  - The cerebrum's outer contour is taken from the 3D hemisphere, so it matches the external model's size and orientation.
+  - The brain-stem outline uses the same profile function as the 3D stem (`stemOff`, `rStem`).
+  - The cerebellar hemisphere uses the same equation as the 3D cerebellum.
+- **Cerebral cortex.** Grey matter lines the outer surface and both banks of every sulcus, so each gyrus shows a white-matter core.
+  - The sulci are those of the medial surface: cingulate (with its marginal ramus), paracentral, the top of the central sulcus, subparietal, parieto-occipital, calcarine, cuneal, lingual, precuneal, medial frontal, rostral and paraolfactory.
+  - The cingulate gyrus lies between the callosal and cingulate sulci.
+- **Corpus callosum.** A C-shaped commissure of varying thickness: thin rostrum, thick genu, body, and the thickest part, the splenium.
+- **Lateral ventricle and fornix.** The lateral ventricle (CSF, blue) lies beneath the body of the corpus callosum. The fornix arches below it down to the anterior commissure.
+- **Diencephalon.** The thalamus sits within the wall of the third ventricle. The hypothalamic sulcus separates it from the hypothalamus.
+  - The hypothalamus lies anterior–inferior to the thalamus, behind the optic chiasm, with the mammillary body behind.
+  - The infundibulum joins the hypothalamus to the pituitary, which has a paler posterior lobe and an anterior lobe.
+  - The pineal gland lies behind the thalamus, under the splenium.
+- **Midbrain.** It merges upwards into the diencephalon. It carries the colliculi (tectum) behind and the cerebral aqueduct inside.
+- **Pons.** It bulges forwards only (`stemOff` = radius increase), so its back stays smooth as the floor of the fourth ventricle.
+- **Fourth ventricle.** A tent whose apex, the fastigium, points into the cerebellum. It continues as the central canal.
+- **Medulla.** It tapers smoothly into the spinal cord, with no groove at the junction.
+- **Cerebellum.** Cut through the vermis: about ten lobules separated by fissures (two deeper ones), folia on the surface, and white matter branching from a central body.
+  - The arbor vitae is clipped inside an inset outline, so it never reaches the surface.
+  - The cerebellar hemisphere, which lies beyond the midline, shows around the vermis with its transverse folia.
+- **Empty spaces.** A depth-only backing mesh stops the hollow insides of the clipped 3D parts showing through the spaces between structures. The cisterns therefore read as empty space, as in the reference.
+- **Clipping.** The 3D clip plane sits 0.04 units behind the section, so the cut edges never z-fight with it.
+
+**Skin vascular network (`skin.js`).** The vessels form one graph of tubes. Each tube is built around a centre line, with its radius set per ring.
+
+| Vessel | From | To |
+|---|---|---|
+| Arteriole | on the deep artery's centre line | vertical muscular segment → bend → superficial arteriole → terminal arteriole → last capillary loop → on the superficial venule's centre line |
+| Superficial venule | on the superficial arteriole's centre line (as the first capillary loop) | horizontal → bend → descending venule → on the deep vein's centre line |
+| Middle capillary loop | on the arteriole's centre line | on the venule's centre line |
+| Shunt (arteriovenous anastomosis) | arteriole, below the muscular segment | descending venule |
+
+- **Junctions.** Branches flare by up to 45% where they leave their parent. Bends are part of the tube itself. Wall clearance between different vessels away from junctions is at least 0.05 units (checked).
+- **Oxygenation colour.** It changes gradually along each path: red in the arterial vessels, red → purple → blue round each loop, blue in the venous vessels. The shunt carries mostly oxygenated blood into the venous side.
+- **Thermoregulation.**
+  - Warm: the muscular segment widens to 1.6× and the superficial arteriole widens a little. More cells (up to 95%) take the loop routes, the heat arrows grow, sweat appears and the hairs lie flatter.
+  - Cold: the segment narrows to 0.45×, most cells take the shunt route, sweating stops, shivering starts and the hairs rise.
+  - Only radii change; the centre lines are fixed, so vessel depth never changes (M23).
+  - Capillaries keep a constant radius: they have no muscle.
+- **Blood cells.** Each route is built from the vessels' own centre lines (deep artery → arteriole → loop or shunt → venule → deep vein). The cells move along it, so every cell stays inside a lumen at every animation state (checked during transitions).
+- **Shunt (stated in the legend).** It represents one alternative route that bypasses the surface capillaries. Real skin has many capillary beds, and they are not all identical.
+
+**Hair follicle.**
+- The follicle runs obliquely to the deep dermis, with the hair bulb and papilla at its base.
+- The sebaceous gland opens into the follicle on the obtuse-angle side.
+- The arrector pili runs from the follicle wall at the bulge (below the gland) obliquely up to the papillary dermis just beneath the epidermis, on the side the hair slopes towards.
+- Contraction shortens the muscle by about 20% and rotates the follicle and hair about the skin surface: the hair goes from 34° to 13° from vertical.
+- Sweat ducts are continuous tubes from the coiled gland to a pore, spiralling through the epidermis.
+

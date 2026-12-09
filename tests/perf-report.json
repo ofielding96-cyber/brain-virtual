@@ -3,73 +3,73 @@
   "env": "body",
   "stop": "c9-debrief",
   "quality": "high",
-  "loadMs": 2259,
+  "loadMs": 2263,
   "drawCalls": 90,
   "triangles": 98144,
   "geometries": 74,
   "textures": 1,
-  "fps": 16
+  "fps": 15
  },
  {
   "env": "body",
   "stop": "c9-debrief",
   "quality": "low",
-  "loadMs": 2112,
+  "loadMs": 2147,
   "drawCalls": 90,
   "triangles": 65808,
   "geometries": 74,
   "textures": 1,
-  "fps": 22
+  "fps": 21
  },
  {
   "env": "neurones",
   "stop": "c2-impulse",
   "quality": "high",
-  "loadMs": 1922,
+  "loadMs": 1960,
   "drawCalls": 5,
   "triangles": 24536,
   "geometries": 6,
   "textures": 1,
-  "fps": 24
+  "fps": 23
  },
  {
   "env": "neurones",
   "stop": "c2-impulse",
   "quality": "low",
-  "loadMs": 1903,
+  "loadMs": 1920,
   "drawCalls": 5,
   "triangles": 24536,
   "geometries": 6,
   "textures": 1,
-  "fps": 29
+  "fps": 28
  },
  {
   "env": "synapse",
   "stop": "c3-removal",
   "quality": "high",
-  "loadMs": 2228,
+  "loadMs": 2236,
   "drawCalls": 38,
   "triangles": 106856,
   "geometries": 16,
   "textures": 1,
-  "fps": 13
+  "fps": 12
  },
  {
   "env": "synapse",
   "stop": "c3-removal",
   "quality": "low",
-  "loadMs": 2117,
+  "loadMs": 2148,
   "drawCalls": 24,
   "triangles": 44752,
   "geometries": 16,
   "textures": 1,
-  "fps": 19
+  "fps": 18
  },
  {
   "env": "reflex",
   "stop": "c4-brain",
   "quality": "high",
-  "loadMs": 2215,
+  "loadMs": 2179,
   "drawCalls": 41,
   "triangles": 26992,
   "geometries": 41,
@@ -80,62 +80,62 @@
   "env": "reflex",
   "stop": "c4-brain",
   "quality": "low",
-  "loadMs": 2044,
+  "loadMs": 2135,
   "drawCalls": 41,
   "triangles": 25872,
   "geometries": 41,
   "textures": 2,
-  "fps": 20
+  "fps": 19
  },
  {
   "env": "reaction",
   "stop": "c4-reaction",
   "quality": "high",
-  "loadMs": 1832,
+  "loadMs": 1917,
   "drawCalls": 15,
   "triangles": 4080,
   "geometries": 9,
   "textures": 2,
-  "fps": 28
+  "fps": 25
  },
  {
   "env": "reaction",
   "stop": "c4-reaction",
   "quality": "low",
-  "loadMs": 1774,
+  "loadMs": 1861,
   "drawCalls": 15,
   "triangles": 4080,
   "geometries": 9,
   "textures": 2,
-  "fps": 32
+  "fps": 30
  },
  {
   "env": "brain",
   "stop": "c5-methods",
   "quality": "high",
-  "loadMs": 2315,
+  "loadMs": 2593,
   "drawCalls": 14,
   "triangles": 194732,
   "geometries": 14,
   "textures": 2,
-  "fps": 13
+  "fps": 12
  },
  {
   "env": "brain",
   "stop": "c5-methods",
   "quality": "low",
-  "loadMs": 2047,
+  "loadMs": 2232,
   "drawCalls": 14,
   "triangles": 75300,
   "geometries": 14,
   "textures": 2,
-  "fps": 20
+  "fps": 19
  },
  {
   "env": "eye",
   "stop": "c6-defects",
   "quality": "high",
-  "loadMs": 2268,
+  "loadMs": 2332,
   "drawCalls": 19,
   "triangles": 49864,
   "geometries": 19,
@@ -146,65 +146,65 @@
   "env": "eye",
   "stop": "c6-defects",
   "quality": "low",
-  "loadMs": 2223,
+  "loadMs": 2272,
   "drawCalls": 19,
   "triangles": 33320,
   "geometries": 19,
   "textures": 3,
-  "fps": 15
+  "fps": 14
  },
  {
   "env": "bloodstream",
   "stop": "c7-blood",
   "quality": "high",
-  "loadMs": 2035,
+  "loadMs": 2117,
   "drawCalls": 71,
   "triangles": 13052,
   "geometries": 40,
   "textures": 1,
-  "fps": 18
+  "fps": 16
  },
  {
   "env": "bloodstream",
   "stop": "c7-blood",
   "quality": "low",
-  "loadMs": 1974,
+  "loadMs": 2010,
   "drawCalls": 71,
   "triangles": 12980,
   "geometries": 40,
   "textures": 1,
-  "fps": 22
+  "fps": 21
  },
  {
   "env": "glucose",
   "stop": "c8-diabetes",
   "quality": "high",
-  "loadMs": 2179,
+  "loadMs": 2220,
   "drawCalls": 63,
   "triangles": 18004,
   "geometries": 52,
   "textures": 1,
-  "fps": 17
+  "fps": 16
  },
  {
   "env": "glucose",
   "stop": "c8-diabetes",
   "quality": "low",
-  "loadMs": 2110,
+  "loadMs": 2124,
   "drawCalls": 48,
   "triangles": 13316,
   "geometries": 38,
   "textures": 1,
-  "fps": 21
+  "fps": 20
  },
  {
   "env": "skin",
   "stop": "c8-thermo-effectors",
   "quality": "high",
-  "loadMs": 2624,
-  "drawCalls": 71,
-  "triangles": 124400,
-  "geometries": 80,
+  "loadMs": 3126,
+  "drawCalls": 73,
+  "triangles": 162896,
+  "geometries": 76,
   "textures": 2,
   "fps": 11
  },
@@ -212,12 +212,12 @@
   "env": "skin",
   "stop": "c8-thermo-effectors",
   "quality": "low",
-  "loadMs": 2231,
-  "drawCalls": 55,
-  "triangles": 58696,
-  "geometries": 60,
+  "loadMs": 2305,
+  "drawCalls": 57,
+  "triangles": 96192,
+  "geometries": 56,
   "textures": 2,
-  "fps": 13
+  "fps": 12
  },
  {
   "env": "reproduction",
@@ -234,18 +234,18 @@
   "env": "reproduction",
   "stop": "c9-cycle",
   "quality": "low",
-  "loadMs": 2035,
+  "loadMs": 2085,
   "drawCalls": 92,
   "triangles": 46214,
   "geometries": 71,
   "textures": 1,
-  "fps": 20
+  "fps": 19
  },
  {
   "env": "contraception",
   "stop": "c9-contra-compare",
   "quality": "high",
-  "loadMs": 2380,
+  "loadMs": 2399,
   "drawCalls": 59,
   "triangles": 66154,
   "geometries": 89,
@@ -256,33 +256,33 @@
   "env": "contraception",
   "stop": "c9-contra-compare",
   "quality": "low",
-  "loadMs": 2240,
+  "loadMs": 2310,
   "drawCalls": 51,
   "triangles": 45166,
   "geometries": 79,
   "textures": 1,
-  "fps": 17
+  "fps": 16
  },
  {
   "env": "ivf",
   "stop": "c9-ivf",
   "quality": "high",
-  "loadMs": 2208,
+  "loadMs": 2244,
   "drawCalls": 110,
   "triangles": 41428,
   "geometries": 101,
   "textures": 1,
-  "fps": 23
+  "fps": 21
  },
  {
   "env": "ivf",
   "stop": "c9-ivf",
   "quality": "low",
-  "loadMs": 2104,
+  "loadMs": 2126,
   "drawCalls": 110,
   "triangles": 39508,
   "geometries": 101,
   "textures": 1,
-  "fps": 28
+  "fps": 25
  }
 ]

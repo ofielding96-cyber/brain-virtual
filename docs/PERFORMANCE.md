@@ -21,14 +21,14 @@
 | eye (flagship) | 19 | 49,864 | 33,320 | 11 / 15 | 2,268 |
 | bloodstream | 71 | 13,052 | 12,980 | 18 / 22 | 2,035 |
 | glucose | 63 / 48 | 18,004 | 13,316 | 17 / 21 | 2,179 |
-| skin (rebuilt in V1.1) | 71 / 55 | 124,400 | 58,696 | 11 / 13 | 2,624 |
+| skin (rebuilt V1.1, vessels V1.1.1) | 73 / 57 | 162,896 | 96,192 | 11 / 12 | 3,126 |
 | reproduction (rebuilt in V1.1) | 112 / 92 | 64,286 | 46,214 | 14 / 20 | 2,135 |
 | contraception (new in V1.1) | 59 / 51 | 66,154 | 45,166 | 12 / 17 | 2,380 |
 | ivf | 110 | 41,428 | 39,508 | 23 / 28 | 2,208 |
 
 ## Budget and design choices
 
-- **Triangles (V1.1, re-measured 9 December 2026):** every scene is under 200k in standard quality and under 80k in low quality. The brain is the heaviest (folded cortex plus the finer cerebellar folia added in V1.1); low quality cuts it by 61%. The rebuilt skin is second (124k; 59k low).
+- **Triangles (re-measured for V1.1.1, 9 December 2026):** every scene is under 200k in standard quality. In low quality every scene is under 80k except skin (96k). The brain is the heaviest (folded cortex plus the finer cerebellar folia added in V1.1); low quality cuts it by 61%. The brain's V1.1.1 section redraw is a texture, so it adds no triangles. Skin is second (163k; 96k low). It rose from 124k in V1.1 because V1.1.1 made the vessels one continuous, smoothly swept tube network with flared junctions and smooth-muscle rings. Its low-quality frame rate in the headless test (12 fps, software rendering) is the same as before.
 - **Draw calls:** at most 112 (the rebuilt reproductive model; IVF 110). Repeated objects such as vesicles, receptors, blood cells and glucose/hormone markers are instanced.
 - **Low quality** (`?quality=low` or Settings) reduces geometry detail, particle counts and pixel ratio.
 - **Labels:** the label manager places labels in the DOM. Occlusion is tested with a few rays per frame, round-robin, and the HUD is re-measured every 12 frames or on resize, so labels add no draw calls.

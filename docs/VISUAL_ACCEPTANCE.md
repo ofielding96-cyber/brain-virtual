@@ -57,3 +57,43 @@ Every stop was rendered headlessly at 1280×800 (Chromium with SwiftShader softw
 - All screenshots use SwiftShader. Antialiasing and colours on real GPUs will differ slightly.
 
 The V1.0 compromise “hotspot labels can sit under the scale ladder” is **resolved**: the label manager keeps labels clear of the HUD, and the ladder closes after a choice.
+
+## V1.1.1 anatomical continuity (9 December 2026)
+
+The images were captured in the real app at 1280×800, with the camera and scene state fixed: `node tests/va111.mjs <outdir> [baseUrl]`. Each sheet in `docs/screenshots/v1.1.1/` puts V1.1 (before, same camera) beside V1.1.1 (after). Views 10–13 have no exact V1.1 equivalent, but the same camera position was used. The skin was also checked numerically during animation and at both quality levels (`tests/continuity.e2e.mjs`, see TESTING.md).
+
+| View | Shows | Checked | Result |
+|---|---|---|---|
+| [01-brain-external](screenshots/v1.1.1/01-brain-external.jpg) | External brain | Unchanged apart from the pons, which now bulges forwards only. Same proportions and orientation as before. | Pass |
+| [02-brain-sagittal](screenshots/v1.1.1/02-brain-sagittal.jpg) | Sagittal section | Outline matches the external model. Gyri and sulci with grey over white matter. C-shaped corpus callosum, ventricle, thalamus, hypothalamus, infundibulum, pituitary, brain stem, cerebellum. No angular joints, gaps or stray shapes. | Pass |
+| [03-brain-sagittal-stem-cerebellum](screenshots/v1.1.1/03-brain-sagittal-stem-cerebellum.jpg) | Stem and cerebellum close-up | Rounded anterior pons bulge with a smooth back. Fourth-ventricle tent with its fastigium. Medulla tapers into the cord. Vermis lobules, folia and arbor vitae all inside the grey layer. | Pass |
+| [04-brain-sagittal-diencephalon](screenshots/v1.1.1/04-brain-sagittal-diencephalon.jpg) | Diencephalon close-up | Thalamus within the diencephalon, continuous with the midbrain. Hypothalamus below the thalamus front, with the mammillary body and optic chiasm. Infundibulum to a two-lobed pituitary. | Pass |
+| [05-brain-sagittal-oblique](screenshots/v1.1.1/05-brain-sagittal-oblique.jpg) | Section, orbiting | Section stays aligned with the 3D hemisphere and cerebellum. No flicker at the cut edges. | Pass |
+| [06-skin-neutral](screenshots/v1.1.1/06-skin-neutral.jpg) | Skin, normal | One connected network. Red → purple → blue colour gradient. Cells visible inside the lumens. | Pass |
+| [07-skin-warm](screenshots/v1.1.1/07-skin-warm.jpg) | Skin, too hot | Muscular segment widened (1.6×). Most cells through the loops. Sweat, evaporation and heat arrows. Hairs flatter. | Pass |
+| [08-skin-cold](screenshots/v1.1.1/08-skin-cold.jpg) | Skin, too cold | Segment narrowed (0.45×). Most cells through the shunt. No sweat. Hairs more upright. Muscles shiver. | Pass |
+| [09-skin-transition](screenshots/v1.1.1/09-skin-transition.jpg) | Mid-transition (cold → hot) | Arteriole part-way widened. All junctions still joined, with no change in depth. | Pass |
+| [10-junction-deep-artery-arteriole](screenshots/v1.1.1/10-junction-deep-artery-arteriole.jpg) | Deep artery → arteriole | Branch flares out of the parent. Lumens continuous. | Pass |
+| [11-junction-arteriole-shunt](screenshots/v1.1.1/11-junction-arteriole-shunt.jpg) | Arteriole → shunt | Shunt leaves below the muscular segment (rings above it). Continuous. | Pass |
+| [12-junction-venous](screenshots/v1.1.1/12-junction-venous.jpg) | Shunt → venule → deep vein | Shunt joins the descending venule, which enters the deep vein. Clear of the deep artery (wall clearance at least 0.05). | Pass |
+| [13-capillary-connections](screenshots/v1.1.1/13-capillary-connections.jpg) | Capillary loops | Each loop rises from the superficial arteriole into a papilla and returns to the venule. The terminal arteriole runs into the last loop; the first loop runs into the venule. All within the dermis. | Pass |
+| [14-hair-follicle-warm](screenshots/v1.1.1/14-hair-follicle-warm.jpg) | Follicle, warm | Shaft through the epidermis. Follicle to the deep dermis. Gland and arrector pili on the same side. Muscle runs obliquely from the follicle wall to the papillary dermis. | Pass |
+| [15-hair-follicle-cold](screenshots/v1.1.1/15-hair-follicle-cold.jpg) | Follicle, cold | Muscle shorter and thicker. Follicle and hair more upright. Both ends still in the tissue. | Pass |
+| [16-skin-oblique-left](screenshots/v1.1.1/16-skin-oblique-left.jpg) | Network from the left | Vessels lie on the cut face. No floating pieces or gaps from this angle. | Pass |
+| [17-skin-oblique-above](screenshots/v1.1.1/17-skin-oblique-above.jpg) | Network from above (cold) | Loops sit in the papillae under the epidermis. Junctions intact. | Pass |
+
+### Brain compared with the midsagittal reference
+
+| Reference feature | V1.1 | V1.1.1 |
+|---|---|---|
+| Gyri and sulci on the medial surface and contour | Smooth outline, three sulcus lines | 14 named sulci; grey cortex on every bank over white matter; dips in the contour where sulci reach the surface |
+| C-shaped corpus callosum | Thin stroked arc | Thick C: rostrum, genu, body, bulbous splenium |
+| Lateral ventricle under the corpus callosum (blue) | Half-ellipse | Crescent between the corpus callosum and the fornix |
+| Thalamus integrated into the surroundings | Free ellipse | Within the diencephalon, merging into the midbrain; hypothalamic sulcus |
+| Hypothalamus (green) with pituitary on a stalk | Ellipse, straight stalk | Shaped hypothalamus with mammillary body and optic chiasm; tapering infundibulum; two-lobed pituitary |
+| Brain stem with a rounded pons bulge, tapering into the cord | Segmented blocks; bulge both ways | One continuous outline; rounded anterior bulge only; smooth medulla → cord taper; aqueduct and central canal |
+| Cerebellum with arbor vitae | Scalloped ellipse, arbor near the edge | Vermis with lobules, fissures and folia; arbor vitae inside the grey layer; hemisphere visible beyond the cut |
+| Fourth ventricle | Polygon | Tent with the fastigium, continuous with the aqueduct and central canal |
+
+Remaining differences from the reference, by design: the reference is a flat cartoon, while here the section sits in a 3D model, so the far hemisphere and cerebellar hemisphere show around it. The septum pellucidum is not drawn. See LIMITATIONS.md.
+

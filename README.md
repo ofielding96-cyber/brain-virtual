@@ -4,7 +4,7 @@
 
 **Biology Expeditions, Expedition 8** (after Cells, Immune, Botanical, Respiration, Renal, Circulatory and Digestive). An immersive 3D web app for **AQA GCSE Biology 8461, section 4.5 Homeostasis and response** (ages 14–16), with a KS3 pathway and an Advanced enrichment pathway.
 
-**Version 1.1** (December 2026): a targeted refinement. It adds a label manager and the Contraception Laboratory, and rebuilds the skin and female reproductive models. See `CHANGELOG.md`.
+**Version 1.1.1** (December 2026): anatomical continuity corrections. It redraws the sagittal brain section, rebuilds the skin blood vessels as one connected network, and corrects the hair follicle and arrector pili. Version 1.1 added a label manager, the Contraception Laboratory, and rebuilt skin and female reproductive models. See `CHANGELOG.md`.
 
 ## Quick start
 
