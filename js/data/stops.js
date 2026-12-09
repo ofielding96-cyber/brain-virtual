@@ -570,8 +570,8 @@ export const STOPS = [
       ks3: 'At puberty, hormones make the body change. Oestrogen from the ovaries and testosterone from the testes are the main sex hormones.'
     },
     terms: ['oestrogen', 'testosterone', 'ovulation', 'puberty'],
-    options: { sex: 'female', day: 8, playing: false, contraception: 'none' },
-    controls: ['reproSex'],
+    options: { sex: 'female', day: 8, playing: false, contraception: 'none', section: 'front' },
+    controls: ['reproSex', 'reproSection'],
     hotspots: [
       H('h-rp-ovary', 'ovary', 'Ovary', 'Produces eggs and releases oestrogen and progesterone.', { spec: ['4.5.3.4'], check: q('Which hormone is the main female reproductive hormone?', ['Oestrogen', 'Testosterone', 'Insulin', 'Adrenaline'], 0, 'Oestrogen, made in the ovaries.') }),
       H('h-rp-testis', 'testis', 'Testes (male view)', 'Produce sperm and testosterone.', { spec: ['4.5.3.4'] })
@@ -586,8 +586,8 @@ export const STOPS = [
     },
     terms: ['fsh', 'lh', 'progesterone', 'menstruation'],
     misconceptions: ['M26', 'M27'],
-    options: { sex: 'female', day: 1, playing: true, speed: 1.5, contraception: 'none' },
-    controls: ['reproCycle'],
+    options: { sex: 'female', day: 1, playing: true, speed: 1.5, contraception: 'none', section: 'front' },
+    controls: ['reproCycle', 'reproSection'],
     lab: 'cycleSim',
     hotspots: [
       H('h-cy-follicle', 'follicle', 'Follicle: egg maturing', 'FSH stimulates a follicle to develop around an egg. The follicle releases oestrogen.', { spec: ['4.5.3.4'], check: q('Which hormone causes an egg to mature in the ovary?', ['FSH', 'LH', 'Progesterone', 'Testosterone'], 0, 'FSH.') }),

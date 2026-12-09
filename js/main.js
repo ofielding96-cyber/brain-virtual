@@ -221,7 +221,7 @@ function buildMarkers(stop) {
     const b = h('button', { class: 'marker' + (state.hotspots[hs.id] ? ' seen' : ''), 'aria-label': `Point of interest ${i + 1}: ${hs.title}`, tabindex: '-1', onclick: open },
       h('span', { class: 'dot ' + hs.level, 'aria-hidden': 'true' }, i + 1));
     const lbl = h('span', { class: 'lbl hs-lbl', 'aria-hidden': 'true', onclick: open }, hs.title);
-    layer.append(b, lbl); markerEls.push({ el: b, lbl, anchor, id: hs.id });
+    layer.append(b, lbl); markerEls.push({ el: b, lbl, anchor, id: hs.id, name: hs.anchor });
     hsl.push({ id: hs.id, anchor, el: lbl, dot: b });
   });
   labels?.setHotspots(hsl);
@@ -231,7 +231,7 @@ function updateMarkers() {
   const w = engine.container.clientWidth, hgt = engine.container.clientHeight;
   for (const m of markerEls) {
     const p = engine.project(m.anchor);
-    const vis = p.visible && p.x > 8 && p.x < w - 8 && p.y > 8 && p.y < hgt - 8;
+    const vis = p.visible && p.x > 8 && p.x < w - 8 && p.y > 8 && p.y < hgt - 8 && !env?.anchorHidden?.(m.name);
     m.el.style.display = vis ? '' : 'none';
     if (vis) m.el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`, m.el.style.left = '0', m.el.style.top = '0';
   }
@@ -365,6 +365,7 @@ function controlFor(k, stop) {
     /* reproduction */
     case 'reproSex': return select({ label: 'Show', value: stop.options?.sex ?? 'female', options: [['female', 'Female reproductive system'], ['male', 'Male reproductive system']], onChange: x => set('sex', x) });
     case 'reproCycle': return cycleControl(stop);
+    case 'reproSection': return select({ label: 'Section', value: 'front', options: [['front', 'Front section (coronal)'], ['sagittal', 'Side section (sagittal, simplified)']], onChange: x => { set('section', x); const v = env?.views?.[x === 'sagittal' ? 'sagittal' : stop.view]; if (v && engine) engine.flyTo(v, settings.reducedMotion ? 0 : 1.2); } });
     case 'reproContraception': { const info = h('p', { class: 'readout' }); const show = x => { const c = CONTRACEPTION[x]; info.textContent = c.how ? `${c.how} Hormonal: ${c.hormonal ? 'yes' : 'no'}. STI protection: ${c.sti ? 'yes' : 'NO'}.` : ''; };
       show(stop.options?.contraception ?? 'none');
       return h('div', {}, select({ label: 'Method', value: stop.options?.contraception ?? 'none', options: Object.entries(CONTRACEPTION).map(([id, c]) => [id, c.name]), onChange: x => { set('contraception', x); show(x); } }), info); }
@@ -423,7 +424,7 @@ function cycleControl(stop) {
   const len = slider({ label: 'Cycle length', min: 21, max: 35, step: 1, value: 28, unit: 'days', onInput: x => app.setEnvOption('length', x) });
   let playing = settings.reducedMotion ? false : stop.options?.playing !== false;
   const play = h('button', { class: 'btn small', onclick: () => { playing = !playing; app.setEnvOption('playing', playing); play.textContent = playing ? '⏸ Pause' : '▶ Play'; } }, playing ? '⏸ Pause' : '▶ Play');
-  const out = liveDL('reproduction', st => { if (st.day != null && Math.abs(+day.input.value - st.day) > 0.6) day.setValue(Math.round(st.day * 2) / 2); return [['Day', `${Math.floor(st.day ?? 1)} of ${st.length ?? 28}`], st.phaseText ? ['Phase', st.phaseText] : null, st.liningRel != null ? ['Uterus lining', st.liningRel > 0.6 ? 'thick' : st.liningRel > 0.3 ? 'thickening' : 'thin / breaking down'] : null]; });
+  const out = liveDL('reproduction', st => { if (st.day != null && Math.abs(+day.input.value - st.day) > 0.6) day.setValue(Math.round(st.day * 2) / 2); return [['Day', `${Math.floor(st.day ?? 1)} of ${st.length ?? 28}`], st.phaseText ? ['Phase', st.phaseText] : null, st.liningRel != null ? ['Uterus lining', (st.functionalShedding ? 'functional layer being shed (the basal layer stays)' : st.liningRel > 0.6 ? 'thick' : st.liningRel > 0.3 ? 'thickening' : 'thin')] : null, st.ovulationSide ? ['Ovary', `this cycle the egg comes from the ${st.ovulationSide} ovary (either ovary can; it does not simply alternate)`] : null]; });
   return h('div', {}, h('p', { class: 'accel' }, h('strong', {}, '⏩ Accelerated time: '), 'a whole cycle plays in under a minute.'), h('div', { class: 'row' }, play), day, len, out,
     h('button', { class: 'btn small', onclick: () => openLab('cycleSim') }, 'Hormone graph (synchronised)'));
 }

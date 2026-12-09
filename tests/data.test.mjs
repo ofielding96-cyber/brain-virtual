@@ -3,7 +3,12 @@ import fs from 'node:fs';
 import { STOPS, CHECKPOINTS, MISSIONS, stopsFor } from '../js/data/stops.js';
 const src = f => fs.readFileSync(new URL('../js/scenes/' + f + '.js', import.meta.url), 'utf8');
 const ENV_FILE = { body: 'body', neurones: 'neurones', synapse: 'synapse', reflex: 'reflex', reaction: 'reaction', brain: 'brain', eye: 'eye', bloodstream: 'bloodstream', glucose: 'glucose', skin: 'skin', reproduction: 'reproduction', ivf: 'ivf' };
-function anchorsOf(env) { const s = src(ENV_FILE[env]); const a = s.slice(s.indexOf('anchors: anchors(')); const block = a.slice(0, a.indexOf('}),') + 2); return new Set([...block.matchAll(/[{ ,]([a-zA-Z0-9]+): /g)].map(m => m[1])); }
+function anchorsOf(env) {
+  const s = src(ENV_FILE[env]); const names = re => new Set([...re.matchAll(/[{ ,]([a-zA-Z0-9]+): /g)].map(m => m[1]));
+  // scenes either inline their anchors (anchors: anchors({...})) or keep the positions in a const COR = {...} map
+  if (s.includes('const COR = {')) { const a = s.slice(s.indexOf('const COR = {')); return names(a.slice(12, a.indexOf('};'))); }
+  const a = s.slice(s.indexOf('anchors: anchors(')); return names(a.slice(0, a.indexOf('}),') + 2));
+}
 function viewsOf(env) { const s = src(ENV_FILE[env]); const a = s.slice(s.indexOf('views: {')); return new Set([...a.slice(0, a.indexOf('anchors:')).matchAll(/([a-zA-Z0-9]+): \{ pos/g)].map(m => m[1])); }
 let fail = 0, n = 0; const err = m => { fail++; console.log('✗', m); };
 const hs = STOPS.flatMap(s => (s.hotspots || []).map(h => ({ ...h, stop: s })));

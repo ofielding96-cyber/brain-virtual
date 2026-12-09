@@ -89,7 +89,7 @@ export class LabelManager {
         it.live = vis && !!this.scene;
         if (!it.live) continue;
         o.getWorldPosition(this.tmp); it.world = it.world || new THREE.Vector3(); it.world.copy(this.tmp);
-      } else { it.world = it.anchor; it.live = true; }
+      } else { it.world = it.anchor; it.live = !it.dot || it.dot.style.display !== 'none'; if (!it.live) continue; }
       const p = engine.project(it.world); it.ax = p.x; it.ay = p.y;
       it.inView = p.visible && p.x > -10 && p.x < W + 10 && p.y > -10 && p.y < H + 10;
       it.dist = camPos.distanceTo(it.world);
@@ -115,7 +115,7 @@ export class LabelManager {
     const hsT = all.filter(i => i.kind === 'hotspot' && i.inView).map(i => ({ t: norm(i.el.textContent), x: i.ax, y: i.ay }));
     for (const it of this.sceneItems) {
       if (!it.inView || it.blank) { it.dup = false; continue; }
-      const t = norm(it.text); it.dup = !!t && hsT.some(h => h.t && (h.t === t || h.t.includes(t) || t.includes(h.t)) && Math.hypot(h.x - it.ax, h.y - it.ay) < 160);
+      const t = norm(it.text); it.dup = !!t && hsT.some(h => h.t && (h.t === t || h.t.startsWith(t + ' ') || t.startsWith(h.t + ' ')) && Math.hypot(h.x - it.ax, h.y - it.ay) < 160);
     }
     const order = all.filter(it => it.live && it.inView && !it.blank && !it.dup && !(it.kind === 'scene' && it.occluded)).sort((a, b) => score(b) - score(a));
     let sceneShown = 0;
