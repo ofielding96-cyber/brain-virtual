@@ -4,6 +4,8 @@
 
 **Biology Expeditions, Expedition 8** (after Cells, Immune, Botanical, Respiration, Renal, Circulatory and Digestive). An immersive 3D web app for **AQA GCSE Biology 8461, section 4.5 Homeostasis and response** (ages 14–16), with a KS3 pathway and an Advanced enrichment pathway.
 
+**Version 1.1** (December 2026): a targeted refinement. It adds a label manager and the Contraception Laboratory, and rebuilds the skin and female reproductive models. See `CHANGELOG.md`.
+
 ## Quick start
 
 ```bash
@@ -18,14 +20,14 @@ There is no build step, no backend and no external requests. Three.js r170 and t
 
 **Route**
 
-- 9 checkpoints, 39 stops (35 GCSE Core, 4 Higher Tier only) and 75 hotspots, 54 of them with a quick check.
-- 12 procedural 3D environments: whole-body network, neurones, synapse, reflex arc and spinal cord, ruler-drop reaction test, brain, eye, bloodstream and target cells, blood-glucose control, skin thermoregulation, reproductive systems, and IVF.
+- 9 checkpoints, 40 stops and 84 hotspots, 57 of them with a quick check.
+- 13 procedural 3D environments (V1.1 added the Contraception Laboratory): whole-body network, neurones, synapse, reflex arc and spinal cord, ruler-drop reaction test, brain, eye, bloodstream and target cells, blood-glucose control, skin thermoregulation, reproductive systems, and IVF.
 - Scale ladder (whole body → organ → tissue → cell → inside a cell → molecule), scale bar and transitions between scales.
 
 **Pathways, lengths, modes and missions**
 
-- 4 pathways: KS3, GCSE Foundation, GCSE Higher, Advanced. 3 lengths: Express (11 stops), Core (34–37) and Full (35–39). Guided and free modes.
-- 12 mission links: `?mission=nervous`, `neurones`, `synapses`, `reflexes`, `brain`, `eye`, `endocrine`, `glucose`, `temperature`, `feedback`, `reproduction`, `fertility`. Missions work regardless of saved progress.
+- 4 pathways: KS3, GCSE Foundation, GCSE Higher, Advanced. 3 lengths: Express (11 stops), Core and Full (up to 40). Guided and free modes.
+- 13 mission links: `?mission=nervous`, `neurones`, `synapses`, `reflexes`, `brain`, `eye`, `endocrine`, `glucose`, `temperature`, `feedback`, `reproduction`, `contraception`, `fertility`. Missions work regardless of saved progress.
 
 **One shared body simulation**
 
@@ -49,15 +51,15 @@ There is no build step, no backend and no external requests. Three.js r170 and t
 
 **Assessment**
 
-- 80 exam-style items plus 8 extended responses (6- and 4-mark). Marks by assessment objective: AO1 42%, AO2 39%, AO3 19%.
+- 87 exam-style items plus 9 extended responses (6- and 4-mark). Marks by assessment objective: AO1 41%, AO2 40%, AO3 18%.
 - Extended responses use levels-of-response mark schemes, indicative content and model answers, with self-assessment. There is no keyword auto-marking.
 - 9 checkpoint challenges and 9 badges, a printable certificate, and a maths-skills generator covering 10 skills.
 
 **Reference tools**
 
 - Field journal (print, JSON export and import).
-- Glossary of 83 terms with syllables and word roots.
-- Misconception checker (29 entries).
+- Glossary of 85 terms with syllables and word roots.
+- Misconception checker (31 entries).
 - Curriculum filter by specification point.
 - A Combined Science (8464) course option in exam practice, which hides Biology-only questions and investigations. Biology-only stops and hotspots stay visible and carry the “Separate Biology only” tag.
 
@@ -75,7 +77,7 @@ There is no build step, no backend and no external requests. Three.js r170 and t
 index.html, css/style.css
 js/main.js                 app shell: route, panel, hotspots, settings, URL parameters, simulation wiring
 js/core/engine.js          renderer, camera transitions, projection, performance stats
-js/scenes/*.js             12 procedural 3D environments plus the shared scene kit (common.js)
+js/scenes/*.js             13 procedural 3D environments plus the shared scene kit (common.js)
 js/sim/*.js                body (homeostasis), cycle, optics, ruler and runner models: pure and unit-tested
 js/data/*.js               stops, curriculum, questions, glossary, misconceptions, reproduction, strings
 js/labs/*.js               activities, simulators, investigations, assessment, journal
@@ -96,6 +98,14 @@ The browser tests need a server on port 8123 (`npx http-server -p 8123 .`):
 
 ```bash
 node tests/app.smoke.mjs
+```
+
+```bash
+node tests/labels.test.mjs
+```
+
+```bash
+node tests/va.mjs docs/screenshots/va
 ```
 
 ```bash

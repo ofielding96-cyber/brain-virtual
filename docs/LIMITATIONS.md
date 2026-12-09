@@ -11,3 +11,6 @@
 - **Read-aloud** depends on the browser's speech synthesis, so voices and availability vary.
 - **Storage** is per device and browser (`localStorage`). Progress does not follow a learner between devices unless they export and import it from the journal.
 - **Live reaction test** timings include input and display latency (typically 10–50 ms, depending on the device). The evaluation stage discusses this.
+- **Contraception figures.** Effectiveness values are the NHS's published perfect- and typical-use figures (nhs.uk contraception guide). The build environment could not open nhs.uk directly (network policy), so the values were taken from the NHS pages as returned by web search, and cross-checked between two NHS pages. They should be re-checked against nhs.uk before each school year. The laboratory explains how methods work. It is **not** medical or personal advice.
+- **Simplified anatomy (V1.1).** The female sagittal section, the endocrine glands (not to scale) and the brain-stem boundaries are teaching simplifications. Hormone markers are symbols: each stands for very many molecules.
+- **Labels.** On small screens the label manager hides lower-priority scene labels when there is no free space. Hotspot text always remains in the panel's list.

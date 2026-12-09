@@ -23,3 +23,7 @@ These come from the same author's earlier expedition repositories. Each reused f
 **Fictional data.** The patients in the brain-methods case files and the participants in the glucose investigation are fictional and are labelled as such.
 
 **Curriculum wording.** AQA specification statements are paraphrased for curriculum mapping. AQA is not affiliated with this app.
+
+**Contraception effectiveness (V1.1).** Typical- and perfect-use figures are from NHS guidance (“How effective is contraception at preventing pregnancy?” and the individual method pages on nhs.uk), paraphrased and attributed in the app. They were read via search results because the build environment could not reach nhs.uk directly. NHS content is Crown copyright, used under the Open Government Licence v3.0. No figures from other sources (for example Trussell tables) are used, as they could not be verified.
+
+**Reference images.** The V1.1 brief included reference diagrams (female reproductive anatomy, implant, IUD, barrier methods, sterilisation, skin cross-section). They were used only to check anatomical accuracy; no image was copied or included. All geometry is still generated in code.

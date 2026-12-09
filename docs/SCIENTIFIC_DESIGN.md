@@ -100,3 +100,44 @@ The priorities, in order: scientific accuracy, then curriculum fit, then teachin
 | Glucose data | Three fictional participants run through the body model. Participant C (Type 2) uses insulin sensitivity 0.07. | “Fictional participants, simulated data.” |
 | Thermoregulation | Newton's-law cooling with different constants (`COOL_K`) for a dry paper towel, a wet paper towel and a wet towel with a fan. | Simulated. |
 | Cycle hormones | The cycle model. | Simulated; representative cycle. |
+
+## V1.1 refinements
+
+**Labels (`js/ui/labels.js`).** Labels are anchored to the structure they name and placed in screen space by one manager. A label that has to move away from its anchor gets a leader line, so it can never point at the wrong structure.
+
+**Skin (`skin.js`).** Arterioles change diameter; they never move up or down (M23). The shunt vessel carries blood past the surface capillaries when they constrict. Hair erection is labelled as supporting context: it traps air in furry mammals but has little effect in humans.
+
+**Female reproductive system (`reproduction.js`).**
+- Only the functional layer of the endometrium is shed; the basal layer stays and regenerates it.
+- One dominant follicle ovulates per cycle, and the side varies irregularly (no strict alternation).
+- The corpus luteum forms after ovulation and degenerates if there is no pregnancy.
+- The 28-day pattern is labelled as illustrative.
+- The sagittal section is simplified and labelled as such.
+
+**Contraception Laboratory (`contraception.js`, `js/data/reproduction.js`).** Each method's effects drive the model from one data table:
+- whether ovulation stops, or only sometimes stops;
+- mucus thickened, lining thinned;
+- barrier, sperm killed or harmed, ducts blocked.
+
+The hormonal routes show the hormone entering the blood from the gut, arm or skin, and acting on the pituitary and ovaries. A copper IUD releases copper ions that harm sperm and eggs; it is not hormonal. Effectiveness figures are the NHS's “perfect use” and “typical use” values, given as ranges and approximations. They are never presented as a guarantee or as personal advice.
+
+**Endocrine (`body.js`).**
+- Adrenal glands are caps on the kidneys; the pancreas lies below them, in front of the kidneys.
+- Hormone markers leave the gland into a small vein, join the main vessels and branch to their targets.
+- The feedback arrows sit in front of the face and neck, so they cannot hide the glands.
+
+**Brain (`brain.js`).** The brain stem is three parts plus the spinal cord, with the boundaries drawn as shallow grooves:
+- midbrain (u 0–0.2);
+- pons (with its anterior bulge);
+- medulla oblongata (tapering to the foramen magnum);
+- spinal cord.
+
+The section uses the same profile and colours. Folia are parallel, gently curved transverse folds with a few deeper fissures.
+
+**Neurones and synapse.** Myelin is drawn as sleeves around a continuous axon; only the nodes expose the axon membrane. Arrows always point receptor → effector, matching the travelling impulse. Receptors are proteins spanning the postsynaptic membrane, and only the binding site projects into the cleft.
+
+**Reflex.** The biceps inserts on the radius and the triceps on the olecranon of the ulna. Muscles only pull: the forearm rotation is computed from the biceps shortening.
+
+**Eye.** The optical axis meets the retina at the fovea, where the image is focused. The optic disc is about 3 mm off-axis and has no receptors (blind spot).
+
+**IVF.** Stage magnifications are labelled: the ovary and uterus are near life size, and the eggs and embryos are about ×300. Transfer (placing an embryo in the uterus) is distinguished from implantation (embedding in the lining days later, which may not happen).

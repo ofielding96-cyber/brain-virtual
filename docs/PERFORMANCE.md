@@ -12,24 +12,26 @@
 
 | Environment | Draw calls | Triangles (standard) | Triangles (low) | fps standard / low (SwiftShader) | Ready (ms) |
 |---|---:|---:|---:|---:|---:|
-| body (whole-body network) | 85 | 97,908 | 65,572 | 14 / 20 | 2,182 |
-| neurones | 3 | 11,460 | 11,460 | 24 / 29 | 1,939 |
-| synapse (flagship) | 37 / 23 | 105,128 | 43,744 | 12 / 19 | 2,316 |
-| reflex (flagship) | 43 | 26,996 | 25,876 | 14 / 18 | 2,307 |
-| reaction (ruler drop) | 17 | 4,084 | 4,084 | 24 / 29 | 1,934 |
-| brain (flagship) | 14 | 167,950 | 69,190 | 13 / 19 | 2,375 |
-| eye (flagship) | 21 | 50,664 | 34,120 | 11 / 15 | 2,466 |
-| bloodstream | 77 | 13,064 | 12,992 | 16 / 21 | 2,172 |
-| glucose | 65 / 50 | 18,008 | 13,320 | 16 / 20 | 2,262 |
-| skin | 34 | 21,852 | 14,892 | 14 / 18 | 2,210 |
-| reproduction | 60 | 19,314 | 17,898 | 13 / 18 | 2,177 |
-| ivf | 111 | 40,722 | 38,802 | 23 / 28 | 2,157 |
+| body (whole-body network) | 90 | 98,144 | 65,808 | 16 / 22 | 2,259 |
+| neurones | 5 | 24,536 | 24,536 | 24 / 29 | 1,922 |
+| synapse (flagship) | 38 / 24 | 106,856 | 44,752 | 13 / 19 | 2,228 |
+| reflex (flagship) | 41 | 26,992 | 25,872 | 15 / 20 | 2,215 |
+| reaction (ruler drop) | 15 | 4,080 | 4,080 | 28 / 32 | 1,832 |
+| brain (flagship) | 14 | 194,732 | 75,300 | 13 / 20 | 2,315 |
+| eye (flagship) | 19 | 49,864 | 33,320 | 11 / 15 | 2,268 |
+| bloodstream | 71 | 13,052 | 12,980 | 18 / 22 | 2,035 |
+| glucose | 63 / 48 | 18,004 | 13,316 | 17 / 21 | 2,179 |
+| skin (rebuilt in V1.1) | 71 / 55 | 124,400 | 58,696 | 11 / 13 | 2,624 |
+| reproduction (rebuilt in V1.1) | 112 / 92 | 64,286 | 46,214 | 14 / 20 | 2,135 |
+| contraception (new in V1.1) | 59 / 51 | 66,154 | 45,166 | 12 / 17 | 2,380 |
+| ivf | 110 | 41,428 | 39,508 | 23 / 28 | 2,208 |
 
 ## Budget and design choices
 
-- **Triangles:** every scene is under 170k in standard quality and under 70k in low quality. The brain (folded cortex) is the heaviest; low quality cuts it by 59%.
-- **Draw calls:** at most 111 (IVF, which has many small labelled objects). Repeated objects such as vesicles, receptors, blood cells and glucose/hormone markers are instanced.
+- **Triangles (V1.1, re-measured 9 December 2026):** every scene is under 200k in standard quality and under 80k in low quality. The brain is the heaviest (folded cortex plus the finer cerebellar folia added in V1.1); low quality cuts it by 61%. The rebuilt skin is second (124k; 59k low).
+- **Draw calls:** at most 112 (the rebuilt reproductive model; IVF 110). Repeated objects such as vesicles, receptors, blood cells and glucose/hormone markers are instanced.
 - **Low quality** (`?quality=low` or Settings) reduces geometry detail, particle counts and pixel ratio.
+- **Labels:** the label manager places labels in the DOM. Occlusion is tested with a few rays per frame, round-robin, and the HUD is re-measured every 12 frames or on resize, so labels add no draw calls.
 - **Pausing:** rendering stops when the tab is hidden and when the learner presses Pause (`K`). The body simulation pauses with it.
 - **Size:** about 2.0 MB with no build step and no network fetches, including the vendored Three.js and fonts. The screenshot gallery (about 4 MB) is not loaded by the app.
 
