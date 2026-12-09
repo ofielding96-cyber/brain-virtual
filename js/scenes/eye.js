@@ -42,16 +42,19 @@ export function buildEye({ quality = 'high' } = {}) {
   const fovea = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshStandardMaterial({ color: 0xe8c060, roughness: 0.6, side: THREE.DoubleSide }));
   fovea.position.set(11.27, 0, -0.02); fovea.rotation.y = -Math.PI / 2; back.add(fovea); reg('fovea', fovea);
   const disc = new THREE.Mesh(new THREE.CircleGeometry(0.85, 24), new THREE.MeshStandardMaterial({ color: 0xf6e2b0, roughness: 0.6, side: THREE.DoubleSide }));
-  disc.position.set(10.86, 0, -3.0); disc.lookAt(V(0, 0, 0)); back.add(disc); reg('blind spot', disc);
+  disc.position.set(10.86, -2.55, -1.86); disc.lookAt(V(0, 0, 0)); back.add(disc); reg('blind spot', disc);
+  // the image is focused on the fovea (on the optical axis); the optic disc lies off the axis, towards the nose
+  const fovLab = labelSprite('Fovea: light is focused here', { px: 0.024 }); fovLab.position.set(11.2, 0, -0.1); fovLab.userData.labelPriority = 1; back.add(fovLab);
+  const discLab = labelSprite('Optic disc = blind spot (no light receptors)', { px: 0.024 }); discLab.position.set(10.8, -2.55, -1.86); back.add(discLab);
   // retinal blood vessels radiating from the optic disc (on the inside of the back half)
   const rAt = x => { for (let i = 0; i < ret.length - 1; i++) { const [r0, x0] = ret[i], [r1, x1] = ret[i + 1]; if ((x - x0) * (x - x1) <= 0) return r0 + (r1 - r0) * (x - x0) / (x1 - x0 || 1); } return 0.5; };
   const vesMat = bioMat({ color: 0xa8202a, roughness: 0.5 });
   [[-0.5, 1], [0.5, 1], [-0.9, -1], [0.9, -1]].forEach(([dy, sgn]) => {
-    const pts = []; for (let k = 0; k <= 8; k++) { const x = 10.9 - k * 1.6; const r = rAt(x) * 0.985; const ph = Math.PI + sgn * (0.35 + k * 0.1) * Math.sign(dy) + dy * 0.2; pts.push(V(x, -r * Math.sin(ph), r * Math.cos(ph))); }
+    const pts = []; for (let k = 0; k <= 8; k++) { const x = 10.9 - k * 1.6; const r = rAt(x) * 0.985; const ph = 2.2 + sgn * (0.35 + k * 0.1) * Math.sign(dy) + dy * 0.2; pts.push(V(x, -r * Math.sin(ph), r * Math.cos(ph))); }
     if (pts.every(p => p.z < 0.1)) back.add(new THREE.Mesh(new THREE.TubeGeometry(curve(pts), 40, 0.09, 5), vesMat));
   });
   // optic nerve (impulse material) leaving the back of the eye towards the brain, with its sheath
-  const nerveCrv = curve([[10.9, 0, -3.0], [12.6, 0, -3.5], [15.5, 0.2, -4.2], [20, 0.6, -4.9], [27, 1.0, -5.4]]);
+  const nerveCrv = curve([[10.9, -2.55, -1.86], [12.6, -2.9, -2.3], [15.5, -3.2, -3.0], [20, -3.4, -3.8], [27, -3.6, -4.4]]);
   const nerveMat = impulseMat(PAL.opticNerve, { swell: 0.12, emissiveStrength: 0.8 });
   const nerve = new THREE.Mesh(new THREE.TubeGeometry(nerveCrv, 60, 1.35, 16, false), nerveMat); back.add(nerve); reg('optic nerve', nerve);
   const nervePath = new Pathway([{ mat: nerveMat, len: nerveCrv.getLength() }]); nervePath.setBand(1.6);
@@ -163,7 +166,7 @@ export function buildEye({ quality = 'high' } = {}) {
   const rayMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.075, 0.075, 1, 6), new THREE.MeshBasicMaterial({ color: PAL.light, transparent: true, opacity: 0.85, depthWrite: false }), NR * NSEG);
   rayMesh.frustumCulled = false; rayMesh.renderOrder = 3; group.add(rayMesh); rayMesh.userData.pick = 'light rays';
   const focusMk = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.07, 8, 24), new THREE.MeshBasicMaterial({ color: 0xffffff })); focusMk.rotation.y = Math.PI / 2; group.add(focusMk);
-  const focusLab = labelSprite('focus', { color: '#ffffff', px: 0.026 }); group.add(focusLab);
+  const focusLab = labelSprite('focal point', { color: '#ffffff', px: 0.026 }); group.add(focusLab);
   const blur = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: PAL.light, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })); blur.rotation.y = Math.PI / 2; group.add(blur);
 
   /* ── state → scene */
@@ -189,7 +192,7 @@ export function buildEye({ quality = 'high' } = {}) {
     scleraCut.visible = S.cutaway; scleraFull.visible = !S.cutaway; cilCut.visible = S.cutaway; cilFull.visible = !S.cutaway;
     irisSet[0].s.visible = irisSet[0].d.visible = S.cutaway; irisSet[1].s.visible = irisSet[1].d.visible = !S.cutaway;
     // closed eye seen from the front: the inside is dark, so the pupil looks black (an opening, not an object)
-    retinaMat.color.set(S.cutaway ? PAL.retina : 0x140606); vesMat.color.set(S.cutaway ? 0xa8202a : 0x140606); fovea.visible = disc.visible = S.cutaway;
+    retinaMat.color.set(S.cutaway ? PAL.retina : 0x140606); vesMat.color.set(S.cutaway ? 0xa8202a : 0x140606); fovea.visible = disc.visible = fovLab.visible = discLab.visible = S.cutaway;
     rayMesh.visible = S.rays && S.cutaway;
     // corrective devices
     const showSpec = O.where === 'glasses' && Math.abs(O.Ps) > 0.01, showContact = O.where === 'contact' && Math.abs(O.Ps) > 0.01;
@@ -209,7 +212,7 @@ export function buildEye({ quality = 'high' } = {}) {
     });
     rayMesh.instanceMatrix.needsUpdate = true;
     const fx = O.xFocus; const showF = S.rays && S.cutaway && isFinite(fx) && fx > EYE.xLens && fx < 24;
-    focusMk.visible = focusLab.visible = showF; if (showF) { focusMk.position.set(fx, 0, zR); focusLab.position.set(fx, -1.3, zR); }
+    focusMk.visible = focusLab.visible = showF; if (showF) { focusMk.position.set(fx, 0, zR); focusLab.position.set(fx, 1.4, zR); }
     const xr = O.xRetina; blur.position.set(xr - 0.08, 0, 0); blur.scale.setScalar(Math.max(0.12, O.blurMm / 2)); blur.visible = S.rays && S.light > 0.02;
     // highlight
     for (const [name, ms] of highlightable()) for (const m of ms) { const mt = m.material; if (!mt || !mt.emissive) continue; if (mt.userData.em0 == null) { mt.userData.em0 = mt.emissive.getHex(); mt.userData.ei0 = mt.emissiveIntensity; } }
@@ -241,7 +244,7 @@ export function buildEye({ quality = 'high' } = {}) {
       glasses: { pos: [-20, 4, 34], target: [-15, 0, 0], fov: 44 }
     },
     anchors: anchors({ cornea: [-13.2, 2.4, 0.1], iris: [-10.3, 4.6, -0.3], pupil: [-10.3, 0, -0.2], lens: [-8.0, 2.2, 0.2], ciliary: [-8.7, 6.3, -0.4], ligaments: [-8.4, 5.2, -0.4], aqueous: [-11.8, 3.6, 0], vitreous: [2, -5, -0.5],
-      retina: [8.6, -7.0, -1], fovea: [11.3, 0, 0], blindSpot: [10.86, 0, -3.0], opticNerve: [17.5, 0.3, -4.5], sclera: [0, 11.9, -0.4], choroid: [4.5, 10.5, -0.6], eyeMuscle: [0, 9.4, -7.3], object: [-50, 0, 0], spectacles: [EYE.xSpectacle, 9.5, 0] }),
+      retina: [8.6, -7.0, -1], fovea: [11.3, 0, 0], blindSpot: [10.86, -2.55, -1.86], opticNerve: [17.5, -3.3, -3.4], sclera: [0, 11.9, -0.4], choroid: [4.5, 10.5, -0.6], eyeMuscle: [0, 9.4, -7.3], object: [-50, 0, 0], spectacles: [EYE.xSpectacle, 9.5, 0] }),
     update(dt, elapsed) {
       apply(dt);
       // impulses along the optic nerve: frequency rises with light falling on the retina (spacing in world units)
@@ -267,7 +270,8 @@ export function buildEye({ quality = 'high' } = {}) {
         lensShape: a > 0.6 ? 'thick and strongly curved' : a > 0.15 ? 'moderately curved' : 'thin and flatter', lensPowerD: +O.Pl.toFixed(1), corneaPowerD: +O.Pc.toFixed(1),
         focusRel: O.focusRel, focusOffsetMm: isFinite(O.focusOffsetMm) ? +O.focusOffsetMm.toFixed(2) : null, blurMm: +O.blurMm.toFixed(3), inFocus: O.inFocus,
         correctionD: +O.Ps.toFixed(2), correctionType: O.Ps < -0.05 ? 'concave (diverging)' : O.Ps > 0.05 ? 'convex (converging)' : 'none', prescriptionD: +O.prescriptionD.toFixed(2),
-        pupilMm: +S.pupil.toFixed(1), light: S.light, circularMuscles: S.light > 0.55 ? 'contracted' : 'relaxed', radialMuscles: S.light < 0.35 ? 'contracted' : 'relaxed', cutaway: S.cutaway, artificialLens: O.artificial };
+        pupilMm: +S.pupil.toFixed(1), light: S.light, circularMuscles: S.light > 0.55 ? 'contracted' : 'relaxed', radialMuscles: S.light < 0.35 ? 'contracted' : 'relaxed', cutaway: S.cutaway, artificialLens: O.artificial,
+        focusOnAxisAt: 'fovea', blindSpotOffAxisMm: 3.2 };
     },
     dispose() { }
   };

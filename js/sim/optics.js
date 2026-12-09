@@ -104,7 +104,7 @@ export function eyeOptics({ condition = 'normal', correction = 'none', distanceM
   const blurMm = Math.abs(edge.yRetina) * 2;
   const rel = !isFinite(xf) || xf > xRetina + 0.02 ? 'behind' : xf < xRetina - 0.02 ? 'in front of' : 'on';
   const prescriptionD = correctingPower('glasses', xRetina); // negative = concave (myopia), positive = convex (hyperopia)
-  return { u, xRetina, Pc, Ps, where, Pl, A, need, amp, artificial, xFocus: xf, focusRel: rel, focusOffsetMm: isFinite(xf) ? xf - xRetina : Infinity,
+  return { u, xRetina, Pc, Ps, where, Pl, A, need, amp, artificial, xFocus: xf, focusRel: blurMm < 0.06 ? 'on' : rel, focusOffsetMm: isFinite(xf) ? xf - xRetina : Infinity,
     blurMm, inFocus: blurMm < 0.06, prescriptionD, demandD: isFinite(u) ? 1000 / u : 0,
     rays: [-1, -0.5, 0, 0.5, 1].map(k => trace({ ...opts, Pl, h: r * k })) };
 }
