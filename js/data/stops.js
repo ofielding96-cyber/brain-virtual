@@ -270,7 +270,7 @@ export const STOPS = [
     hotspots: [
       H('h-b-cortex', 'cortex', 'Cerebral cortex', 'Consciousness, intelligence, memory and language. Its folds give a large surface area for many neurones.', { spec: ['4.5.2.2'], sep: true, check: q('Which region is concerned with consciousness, intelligence, memory and language?', ['Cerebral cortex', 'Cerebellum', 'Medulla', 'Spinal cord'], 0, 'The cerebral cortex.') }),
       H('h-b-cerebellum', 'cerebellum', 'Cerebellum', 'Coordinates muscular activity: balance, posture and accurate, smooth movement.', { spec: ['4.5.2.2'], sep: true, check: q('Damage to which region would most affect balance?', ['Cerebellum', 'Medulla', 'Cerebral cortex (language area)', 'Pituitary gland'], 0, 'The cerebellum coordinates muscular activity.', 'AO2') }),
-      H('h-b-medulla', 'medulla', 'Medulla', 'Controls unconscious activities such as heart rate and breathing rate.', { spec: ['4.5.2.2'], sep: true, check: q('Which region controls heart rate and breathing?', ['Medulla', 'Cerebellum', 'Cerebral cortex', 'Thalamus'], 0, 'The medulla.') })
+      H('h-b-medulla', 'medulla', 'Medulla', 'The medulla oblongata is the lowest part of the brain stem, just above the spinal cord (the pons and midbrain are above it). It controls unconscious activities such as heart rate and breathing rate.', { spec: ['4.5.2.2'], sep: true, check: q('Which region controls heart rate and breathing?', ['Medulla', 'Cerebellum', 'Cerebral cortex', 'Thalamus'], 0, 'The medulla.') })
     ]
   },
   {
@@ -283,7 +283,11 @@ export const STOPS = [
     options: { section: true, lobes: false, highlight: 'none' },
     controls: ['brainHighlight', 'brainSection'],
     hotspots: [
-      H('h-b-pit', 'pituitary', 'Pituitary gland', 'The “master gland”. You will meet it again in Checkpoint 7.', { spec: ['4.5.3.1'] })
+      H('h-b-pit', 'pituitary', 'Pituitary gland', 'The “master gland”. You will meet it again in Checkpoint 7.', { spec: ['4.5.3.1'] }),
+      H('h-b-stem', 'ponsS', 'Brain stem: midbrain, pons, medulla', 'The brain stem has three parts. From the top: the midbrain, the pons (the forward bulge) and the medulla oblongata, which continues into the spinal cord. Only the medulla is named in the AQA specification: it controls heart rate and breathing rate.', { spec: ['4.5.2.2'] }),
+      H('h-b-cc', 'corpusCallosum', 'Corpus callosum', 'A thick band of nerve fibres (white matter) linking the left and right cerebral hemispheres. Beyond GCSE: not required by AQA.', { level: 'beyond' }),
+      H('h-b-arbor', 'arborVitae', 'Cerebellum in section', 'Cut through, the cerebellum shows a branching pattern of white matter (the “arbor vitae”, tree of life) inside its folded grey outer layer.', { spec: ['4.5.2.2'] }),
+      H('h-b-hypo', 'hypothalamus', 'Hypothalamus', 'Below the thalamus, just above the pituitary gland: monitors body temperature and water content.', { spec: ['4.5.3.1'] })
     ]
   },
   {

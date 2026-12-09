@@ -3,7 +3,7 @@ export const ENVIRONMENTS = {
   synapse: { module: './synapse.js', fn: 'buildSynapse', title: 'A synapse (cut-away): presynaptic terminal, cleft and postsynaptic neurone', scale: 'molecule', scaleBar: '0.5 µm', scaleUnits: 5 },
   reflex: { module: './reflex.js', fn: 'buildReflex', title: 'The withdrawal reflex: receptor → sensory → relay → motor neurone → effector', scale: 'organ', scaleBar: '5 cm (arm)', scaleUnits: 2 },
   eye: { module: './eye.js', fn: 'buildEye', title: 'The eye: structures, focusing and the pupil reflex', scale: 'organ', scaleBar: '10 mm', scaleUnits: 10 },
-  brain: { module: './brain.js', fn: 'buildBrain', title: 'The brain: cerebral cortex, cerebellum and medulla', scale: 'organ', scaleBar: '5 cm', scaleUnits: 5 },
+  brain: { module: './brain.js', fn: 'buildBrain', title: 'The brain: cerebral cortex, cerebellum and brain stem (medulla)', scale: 'organ', scaleBar: '5 cm', scaleUnits: 5 },
   body: { module: './body.js', fn: 'buildBody', title: 'The body\'s communication network: nervous and endocrine systems', scale: 'organism', scaleBar: '50 cm', scaleUnits: 5 },
   neurones: { module: './neurones.js', fn: 'buildNeurones', title: 'Sensory, relay and motor neurones in series', scale: 'cell', scaleBar: '50 µm (width; lengths not to scale)', scaleUnits: 5 },
   skin: { module: './skin.js', fn: 'buildSkin', title: 'Skin: thermoregulation in action', scale: 'tissue', scaleBar: '0.2 mm', scaleUnits: 2 },

@@ -29,8 +29,10 @@ export const BRAIN_REGIONS = {
   temporal: { name: 'Temporal lobe', fn: 'Hearing, understanding language and some memory.' },
   occipital: { name: 'Occipital lobe', fn: 'Processes information from the eyes (vision).' },
   cerebellum: { name: 'Cerebellum', fn: 'Coordinates muscular activity: balance, posture and smooth, accurate movement.' },
-  medulla: { name: 'Medulla (medulla oblongata)', fn: 'Controls unconscious activities such as heart rate and breathing rate.' },
+  midbrain: { name: 'Midbrain (top of the brain stem)', fn: 'Relays signals between the forebrain and the rest of the brain stem; involved in eye movements and reflexes to sights and sounds.' },
   pons: { name: 'Pons (brain stem)', fn: 'Relays information between the cerebrum and the cerebellum; helps control breathing.' },
+  medulla: { name: 'Medulla (medulla oblongata, lowest part of the brain stem)', fn: 'Controls unconscious activities such as heart rate and breathing rate.' },
+  spinalCord: { name: 'Spinal cord', fn: 'Continues down from the medulla: carries impulses between the brain and the body and coordinates spinal reflexes.' },
   hypothalamus: { name: 'Hypothalamus', fn: 'Monitors body temperature and water content; links the nervous system to the pituitary gland.' },
   pituitary: { name: 'Pituitary gland', fn: 'The "master gland": releases hormones (e.g. FSH, LH, TSH, ADH) that act on other glands and organs.' },
   corpusCallosum: { name: 'Corpus callosum', fn: 'Bundle of nerve fibres connecting the left and right hemispheres.' },
@@ -106,40 +108,50 @@ export function buildBrain({ quality = 'high' } = {}) {
 
   /* ── cerebellum with folia */
   const CB = V(-4.85, -2.75, 0);
-  const cbGeo = (() => { const g = new THREE.SphereGeometry(1, low ? 80 : 140, low ? 56 : 96); const p = g.attributes.position; const n = p.count; const cols = new Float32Array(n * 3); const dep = new Float32Array(n);
+  const cbGeo = (() => { const g = new THREE.SphereGeometry(1, low ? 96 : 180, low ? 80 : 150); const p = g.attributes.position; const n = p.count; const cols = new Float32Array(n * 3); const dep = new Float32Array(n);
     for (let i = 0; i < n; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
       let X = x * 3.0, Y = y * 1.95, Z = z * 4.6;
       Y -= 0.55 * Math.exp(-(z * z) / 0.02) * smooth(0, 0.8, y + 0.3) * 0; // (vermis kept smooth here)
       if (y > 0) Y *= 0.75; X -= 0.35 * y;
       Z *= 1 - 0.12 * Math.exp(-(y * y) / 0.2);
-      const ang = Math.atan2(Y, X + 0.8); const fol = Math.abs(Math.sin(ang * 34 + perlin(z * 2, x * 2, 1) * 1.2));
-      const d = -0.11 * (1 - smooth(0, 0.35, fol)) * (1 - smooth(0.7, 0.95, Math.abs(z))) - 0.18 * Math.exp(-(z * z) / 0.006) * smooth(-0.2, 0.4, -x); dep[i] = d;
+      // folia: thin parallel folds that arch concentrically around the hilum (where the cerebellum joins the brain
+      // stem, at the front), with a few deeper fissures (primary and horizontal) every few folia
+      // (seen from outside they run as long, gently curved, nearly horizontal grooves across both hemispheres)
+      const rr = Math.asin(clamp(y, -1, 1)) / Math.PI * 2 + 0.16 * x * x - 0.06 * z * z + 0.02 * perlin(z * 2.2, x * 1.7, 0.5);
+      const fol = Math.abs(Math.sin(rr * Math.PI * 9)), deepF = Math.abs(Math.sin(rr * Math.PI * 9 / 4 + 0.6));
+      const d = (-0.17 * (1 - smooth(0, 0.38, fol)) - 0.2 * (1 - smooth(0, 0.1, deepF))) * (1 - smooth(0.9, 0.995, Math.abs(y))) - 0.18 * Math.exp(-(z * z) / 0.006) * smooth(-0.2, 0.4, -x); dep[i] = d;
       const len = Math.hypot(X, Y, Z) || 1; p.setXYZ(i, CB.x + X + X / len * d, CB.y + Y + Y / len * d, CB.z + Z + Z / len * d);
-      const c = new THREE.Color(0xd6a29a).multiplyScalar(0.72 + 0.28 * (1 + d / 0.2)); cols.set([c.r, c.g, c.b], i * 3); }
+      const c = new THREE.Color(0xd6a29a).multiplyScalar(0.58 + 0.42 * clamp(1 + d / 0.22, 0, 1)); cols.set([c.r, c.g, c.b], i * 3); }
     g.computeVertexNormals(); g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.userData = { dep }; return g; })();
   const clipPlane = new THREE.Plane(V(0, 0, -1), 0.0);
-  const cbMat = bioMat({ color: 0xffffff, vertexColors: true, roughness: 0.6, mottle: 0.1, rim: 0xffe0e8, rimStrength: 0.15 });
+  const cbMat = bioMat({ color: 0xffffff, vertexColors: true, roughness: 0.6, mottle: 0.03, rim: 0xffe0e8, rimStrength: 0.15 });
   const cerebellum = new THREE.Mesh(cbGeo, cbMat); cerebellum.userData.pick = 'cerebellum'; brain.add(cerebellum);
 
   /* ── brain stem (midbrain → pons → medulla → spinal cord), hypothalamus and pituitary */
   const stemCrv = curve([[-0.4, 0.2, 0], [-0.9, -1.4, 0], [-1.35, -3.0, 0], [-1.95, -5.0, 0], [-2.35, -7.2, 0], [-2.55, -9.6, 0]]);
-  const rStem = u => 0.95 + 0.62 * Math.exp(-(((u - 0.3) / 0.1) ** 2)) - 0.25 * smooth(0.45, 1, u);
-  const stemMat = bioMat({ color: 0xe2b6a6, roughness: 0.6, mottle: 0.15, rim: 0xffe0e0, rimStrength: 0.15 });
-  const stem = new THREE.Mesh(varTubeGeo(stemCrv, rStem, { seg: 80, radial: 28, capStart: true, capEnd: true }), stemMat); stem.userData.pick = 'brain stem'; brain.add(stem);
-  // pons bulges forwards: an anterior swelling
-  const ponsMat = bioMat({ color: 0xe2b6a6, roughness: 0.6, mottle: 0.15 });
-  const pons = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 22), ponsMat); pons.scale.set(0.95, 1.15, 1.3); pons.position.copy(stemCrv.getPointAt(0.3)).add(V(0.5, 0, 0)); pons.userData.pick = 'pons'; brain.add(pons);
-  // medulla: subtle colour band (pyramids/olives) for recognisability
-  const medMat = bioMat({ color: 0xe7bba7, roughness: 0.55 });
-  const medulla = new THREE.Mesh(varTubeGeo(curve([stemCrv.getPointAt(0.47), stemCrv.getPointAt(0.62), stemCrv.getPointAt(0.76)]), u => 0.98 - 0.12 * u + 0.08 * Math.sin(u * Math.PI), { seg: 24, radial: 24 }), medMat);
-  medulla.userData.pick = 'medulla'; brain.add(medulla);
+  // the brain stem is three parts — midbrain, pons, medulla oblongata — and the spinal cord continues below it.
+  // Each is its own mesh (own colour, shallow groove at each boundary) so the medulla is never the whole stem.
+  const SEG = { midbrain: [0, 0.2], pons: [0.2, 0.42], medulla: [0.42, 0.68], spinalCord: [0.68, 1] };
+  const rStem = u => (u < 0.42 ? 0.95 : lerp(0.95, 0.72, smooth(0.42, 0.68, u))) - 0.12 * smooth(0.68, 1, u) + 0.5 * Math.exp(-(((u - 0.31) / 0.075) ** 2)) - 0.07 * Math.exp(-(((u - 0.2) / 0.012) ** 2)) - 0.07 * Math.exp(-(((u - 0.42) / 0.012) ** 2)) - 0.05 * Math.exp(-(((u - 0.68) / 0.015) ** 2));
+  const STEM_COL = { midbrain: 0xd9a892, pons: 0xead0bc, medulla: 0xe3ad9c, spinalCord: 0xf2e0c4 };
+  const segMats = {}, segMeshes = {};
+  for (const [k, [u0, u1]] of Object.entries(SEG)) {
+    const pts = []; for (let j = 0; j <= 10; j++) pts.push(stemCrv.getPointAt(u0 + (u1 - u0) * j / 10));
+    // the pons swells forwards (anterior bulge); the tube is offset forward a little where it is widest
+    const c = curve(pts.map((p, j) => { const u = u0 + (u1 - u0) * j / 10; return [p.x + 0.35 * Math.exp(-(((u - 0.31) / 0.075) ** 2)), p.y, p.z]; }));
+    segMats[k] = bioMat({ color: STEM_COL[k], roughness: 0.58, mottle: 0.12, rim: 0xffe0e0, rimStrength: 0.15 });
+    segMeshes[k] = new THREE.Mesh(varTubeGeo(c, t => rStem(u0 + (u1 - u0) * t), { seg: 30, radial: 28, capStart: k === 'midbrain', capEnd: k === 'spinalCord' }), segMats[k]);
+    segMeshes[k].userData.pick = BRAIN_REGIONS[k].name; brain.add(segMeshes[k]);
+  }
+  segMeshes.pons.scale.set(1, 1, 1.18); // the pons is wider from side to side than the parts above and below
+  const stemMat = segMats.midbrain, ponsMat = segMats.pons, medMat = segMats.medulla, cordMat = segMats.spinalCord;
   const hypoMat = bioMat({ color: 0x7cc4b4, roughness: 0.5, rim: 0xffffff, rimStrength: 0.2 });
   const hypo = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), hypoMat); hypo.scale.set(0.75, 0.42, 0.8); hypo.position.set(1.05, -1.05, 0); hypo.userData.pick = 'hypothalamus'; brain.add(hypo);
   const pitMat = bioMat({ color: PAL.pituitary, roughness: 0.5, rim: 0xffffff, rimStrength: 0.2 });
   const pit = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), pitMat); pit.scale.set(1.25, 0.9, 1.3); pit.position.set(1.55, -2.55, 0); pit.userData.pick = 'pituitary gland';
   const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.2, 10), pitMat); stalk.position.set(1.3, -1.85, 0); stalk.rotation.z = 0.35;
   brain.add(pit, stalk);
-  [stemMat, ponsMat, medMat, hypoMat, pitMat, cbMat].forEach(m => { m.clippingPlanes = []; m.clipShadows = false; });
+  [stemMat, ponsMat, medMat, cordMat, hypoMat, pitMat, cbMat].forEach(m => { m.clippingPlanes = []; m.clipShadows = false; });
 
   /* ── mid-sagittal section: canvas drawn from the same outlines as the 3-D parts */
   const bx0 = -10, bx1 = 10, by0 = -10.5, by1 = 8.5, CW = low ? 768 : 1280, CH = Math.round(CW * (by1 - by0) / (bx1 - bx0));
@@ -154,14 +166,23 @@ export function buildBrain({ quality = 'high' } = {}) {
     const path = pts => { g.beginPath(); pts.forEach(([x, y], i) => { const [cx, cy] = toC(x, y); i ? g.lineTo(cx, cy) : g.moveTo(cx, cy); }); g.closePath(); };
     const px = CW / (bx1 - bx0);
     // brain stem section
-    const L = [], R = []; for (let k = 0; k <= 60; k++) { const u = k / 60; const p = stemCrv.getPointAt(u), t = stemCrv.getTangentAt(u); const nx = -t.y, ny = t.x; const r = rStem(u) + (Math.abs(u - 0.3) < 0.12 ? 0.55 * Math.exp(-(((u - 0.3) / 0.08) ** 2)) : 0); L.push([p.x + nx * r * (nx > 0 ? 1.35 : 1), p.y + ny * r]); R.push([p.x - nx * rStem(u), p.y - ny * rStem(u)]); }
-    path([...L, ...R.reverse()]); g.fillStyle = col('#ecd2c2', '#9a9a9a'); g.fill(); g.strokeStyle = col('#b58c80', '#6a6a6a'); g.lineWidth = 3; g.stroke();
+    // the same profile as the 3-D stem, each part filled in its own colour, boundaries drawn as lines
+    const edge = u => { const p = stemCrv.getPointAt(u), t = stemCrv.getTangentAt(u); const nx = -t.y, ny = t.x; const off = 0.35 * Math.exp(-(((u - 0.31) / 0.075) ** 2)); const r = rStem(u); return [[p.x + off + nx * r, p.y + ny * r], [p.x + off - nx * r, p.y - ny * r]]; };
+    const SECCOL = { midbrain: ['#e2b8a4', '#a4a4a4'], pons: ['#f0dccb', '#b0b0b0'], medulla: ['#ebc0b0', '#a8a8a8'], spinalCord: ['#f6ead6', '#bcbcbc'] };
+    for (const [k, [u0, u1]] of Object.entries(SEG)) { const L = [], R = []; for (let j = 0; j <= 24; j++) { const [a, b] = edge(u0 + (u1 - u0) * j / 24); L.push(a); R.push(b); } path([...L, ...R.reverse()]); g.fillStyle = col(...SECCOL[k]); g.fill(); g.strokeStyle = col('#b58c80', '#6a6a6a'); g.lineWidth = 2.5; g.stroke(); }
+    // central canal of the spinal cord continuing up as the fourth ventricle behind the pons and medulla
+    { const pts = []; for (let j = 0; j <= 12; j++) { const u = 0.7 + 0.3 * j / 12; const p = stemCrv.getPointAt(u); pts.push(toC(p.x, p.y)); } g.strokeStyle = col('#9fd2e4', '#5a5a5a'); g.lineWidth = 0.08 * px; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }
+    { const a = stemCrv.getPointAt(0.24), b = stemCrv.getPointAt(0.5), m = stemCrv.getPointAt(0.36); path([[a.x - 0.75, a.y], [m.x - 1.95, m.y], [b.x - 0.6, b.y], [m.x - 0.55, m.y]]); g.fillStyle = col('#9fd2e4', '#5a5a5a'); g.fill(); }
     // cerebellum section with arbor vitae
     const [ccx, ccy] = toC(CB.x - 0.2, CB.y + 0.05);
-    g.save(); g.translate(ccx, ccy); g.beginPath(); g.ellipse(0, 0, 3.05 * px, 1.85 * px, -0.12, 0, Math.PI * 2); g.fillStyle = col('#cf9c94', '#7c7c7c'); g.fill();
+    g.save(); g.translate(ccx, ccy);
+    // outline scalloped by the folia; white matter (arbor vitae) branches out from the hilum, kept inside the grey layer
+    const scal = (k) => { g.beginPath(); for (let j = 0; j <= 240; j++) { const a = j / 240 * Math.PI * 2; const w = 1 - 0.03 * (1 - Math.sqrt(Math.abs(Math.sin(a * 13)))) * (Math.cos(a) < 0.55 ? 1 : 0); const x = Math.cos(a) * 3.05 * px * k * w, y = Math.sin(a) * 1.85 * px * k * w; const xr = x * Math.cos(-0.12) - y * Math.sin(-0.12), yr = x * Math.sin(-0.12) + y * Math.cos(-0.12); j ? g.lineTo(xr, yr) : g.moveTo(xr, yr); } g.closePath(); };
+    scal(1); g.fillStyle = col('#cf9c94', '#7c7c7c'); g.fill(); g.strokeStyle = col('#a77068', '#555'); g.lineWidth = 2; g.stroke();
+    scal(0.9); g.clip();
     g.strokeStyle = col('#f6ece4', '#d8d8d8'); g.lineCap = 'round';
     const branch = (x, y, a, len, w, d) => { if (d > 4 || len < 4) return; const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); branch(x2, y2, a - 0.42, len * 0.68, w * 0.7, d + 1); branch(x2, y2, a + 0.42, len * 0.68, w * 0.7, d + 1); };
-    for (let k = -3; k <= 3; k++) branch(1.6 * px, 0.4 * px, Math.PI + k * 0.42, 1.05 * px, 0.32 * px, 0);
+    for (let k = -3; k <= 3; k++) branch(1.7 * px, 0.2 * px, Math.PI + k * 0.34, 1.2 * px, 0.2 * px, 0);
     g.restore();
     // hemisphere medial wall: grey cortex rim with medial sulci, white matter inside
     const ol = outline.map((o, i) => { // smooth the radius around the centre (removes jaggedness from the folds)
@@ -177,7 +198,7 @@ export function buildBrain({ quality = 'high' } = {}) {
     curveC([[-4.3, 5.2], [-4.9, 3.9], [-5.4, 2.6], [-5.8, 1.6]]);
     curveC([[-5.8, 1.6], [-6.6, 1.4], [-7.2, 1.55]]);
     // midbrain joining the thalamus to the pons
-    { const pts = []; for (let k = 0; k <= 12; k++) { const u = 0.32 * k / 12; const p = stemCrv.getPointAt(u); pts.push([p.x + 0.95, p.y]); } for (let k = 12; k >= 0; k--) { const u = 0.32 * k / 12; const p = stemCrv.getPointAt(u); pts.push([p.x - 0.95, p.y]); } path(pts); g.fillStyle = col('#ecd2c2', '#9a9a9a'); g.fill(); }
+    { const L = [], R = []; for (let j = 0; j <= 12; j++) { const [a, b] = edge(0.2 * j / 12); L.push(a); R.push(b); } path([...L, ...R.reverse()]); g.fillStyle = col('#e2b8a4', '#a4a4a4'); g.fill(); g.strokeStyle = col('#b58c80', '#6a6a6a'); g.lineWidth = 2.5; g.stroke(); }
     // corpus callosum (C-shaped band)
     g.beginPath(); for (let k = 0; k <= 40; k++) { const t = Math.PI * (k / 40); const [cx, cy] = toC(0.0 + Math.cos(t) * 3.6, 1.35 + Math.sin(t) * 1.25); k ? g.lineTo(cx, cy) : g.moveTo(cx, cy); }
     g.strokeStyle = col('#fffaf2', '#f0f0f0'); g.lineWidth = 0.62 * px; g.stroke(); g.strokeStyle = col('#c7b6a8', '#999'); g.lineWidth = 2; g.stroke();
@@ -212,7 +233,7 @@ export function buildBrain({ quality = 'high' } = {}) {
 
   /* ── colouring: natural / lobes / highlight / damage */
   const LOBE = { frontal: 0x5b8fd8, parietal: 0xe0b040, temporal: 0x4fb07a, occipital: 0xd8607a };
-  const regionCentre = { frontal: [5.3, 4.4, -5.0], parietal: [-2.2, 6.4, -4.4], temporal: [1.6, -1.2, -6.1], occipital: [-7.2, 2.6, -3.4], cerebellum: [-5.6, -3.6, -4.4], medulla: [-1.95, -5.6, -1.0], pons: [-0.25, -2.8, -1.2], hypothalamus: [1.05, -0.95, -0.95], pituitary: [1.55, -2.55, -0.7], cortex: [2.4, 6.6, -4.0], motor: [0.6, 7.0, -3.8] };
+  const regionCentre = { frontal: [5.3, 4.4, -5.0], parietal: [-2.2, 6.4, -4.4], temporal: [1.6, -1.2, -6.1], occipital: [-7.2, 2.6, -3.4], cerebellum: [-5.6, -3.6, -4.4], medulla: [-1.95, -5.6, -1.0], pons: [-0.25, -2.8, -1.2], midbrain: [-0.6, -0.6, -1.0], spinalCord: [-2.45, -8.4, -0.7], hypothalamus: [1.05, -0.95, -0.95], pituitary: [1.55, -2.55, -0.7], cortex: [2.4, 6.6, -4.0], motor: [0.6, 7.0, -3.8] };
   function colour() {
     for (const h of [hemiL, hemiR]) {
       const { reg, depth } = h.geometry.userData, c = h.geometry.attributes.color.array, base = new THREE.Color(0xdcaaa2), t = new THREE.Color();
@@ -227,13 +248,13 @@ export function buildBrain({ quality = 'high' } = {}) {
       h.geometry.attributes.color.needsUpdate = true;
     }
     const tint = (mat, base, id) => { mat.emissive.setHex(S.highlight === id ? 0x5a4a10 : 0); mat.emissiveIntensity = S.highlight === id ? 0.9 : 0; mat.color.setHex(S.damage === id ? 0x55505a : base); };
-    tint(cbMat, 0xffffff, 'cerebellum'); tint(medMat, 0xe7bba7, 'medulla'); tint(ponsMat, 0xe8bcaa, 'pons'); tint(hypoMat, 0x7cc4b4, 'hypothalamus'); tint(pitMat, PAL.pituitary, 'pituitary');
+    tint(cbMat, 0xffffff, 'cerebellum'); tint(medMat, STEM_COL.medulla, 'medulla'); tint(ponsMat, STEM_COL.pons, 'pons'); tint(stemMat, STEM_COL.midbrain, 'midbrain'); tint(cordMat, STEM_COL.spinalCord, 'spinalCord'); tint(hypoMat, 0x7cc4b4, 'hypothalamus'); tint(pitMat, PAL.pituitary, 'pituitary');
   }
   function layout() {
     const sec = S.section;
     hemiR.visible = !sec; secPlane.visible = sec;
     const clip = sec ? [clipPlane] : [];
-    [stemMat, ponsMat, medMat, hypoMat, pitMat, cbMat].forEach(m => { if ((m.clippingPlanes || []).length !== clip.length) { m.clippingPlanes = clip; m.needsUpdate = true; } });
+    [stemMat, ponsMat, medMat, cordMat, hypoMat, pitMat, cbMat].forEach(m => { if ((m.clippingPlanes || []).length !== clip.length) { m.clippingPlanes = clip; m.needsUpdate = true; } });
     electrode.visible = !!S.electrode && !sec;
     if (S.electrode) { const c = V(...(regionCentre[S.electrode] || regionCentre.motor)); const out = c.clone().sub(V(CEN.x, CEN.y, 0)).normalize(); electrode.position.copy(c); electrode.quaternion.setFromUnitVectors(V(0, 1, 0), out); eHalo.quaternion.setFromUnitVectors(V(0, 0, 1), V(0, -1, 0)); eHalo.position.set(0, 0.05, 0); eHalo.rotation.x = Math.PI / 2; }
     scanner.visible = S.mri; mriGroup.visible = S.mri;
@@ -248,7 +269,10 @@ export function buildBrain({ quality = 'high' } = {}) {
     legend: [
       { label: 'Cerebral cortex (folded outer layer of the cerebrum)', color: 0xdcaaa2 },
       { label: 'Cerebellum (fine parallel folds)', color: 0xd6a29a },
-      { label: 'Brain stem: pons and medulla', color: 0xe7bba7 },
+      { label: 'Brain stem: midbrain', color: STEM_COL.midbrain },
+      { label: 'Brain stem: pons', color: STEM_COL.pons },
+      { label: 'Brain stem: medulla oblongata', color: STEM_COL.medulla },
+      { label: 'Spinal cord (continues from the medulla)', color: STEM_COL.spinalCord },
       { label: 'Hypothalamus', color: PAL.hypothalamus },
       { label: 'Pituitary gland', color: PAL.pituitary }
     ],
@@ -263,7 +287,7 @@ export function buildBrain({ quality = 'high' } = {}) {
       stem: { pos: [8, -6, -14], target: [-1.5, -4.5, 0], fov: 40 },
       mri: { pos: [0, 2, 40], target: [0, 1, 6], fov: 46 }
     },
-    anchors: anchors({ cortex: [2.4, 6.9, -4.2], frontal: [6.6, 3.8, -4.6], parietal: [-2.4, 6.5, -4.4], temporal: [1.8, -1.6, -6.0], occipital: [-7.4, 2.4, -3.4], cerebellum: [-6.0, -3.8, -4.4], pons: [0.0, -2.9, -1.2], medulla: [-1.6, -5.6, -0.9], spinalCord: [-2.5, -9.0, -0.6],
+    anchors: anchors({ cortex: [2.4, 6.9, -4.2], frontal: [6.6, 3.8, -4.6], parietal: [-2.4, 6.5, -4.4], temporal: [1.8, -1.6, -6.0], occipital: [-7.4, 2.4, -3.4], cerebellum: [-6.0, -3.8, -4.4], pons: [0.0, -2.9, -1.2], medulla: [-1.6, -5.6, -0.9], spinalCord: [-2.5, -9.0, -0.6], midbrain: [-0.65, -0.7, -0.9], midbrainS: [-0.6, -0.6, 0.05], ponsS: [0.25, -3.0, 0.05], medullaS: [-1.55, -5.4, 0.05], fourthVentricle: [-2.2, -3.6, 0.05],
       hypothalamus: [1.05, -0.95, -1.0], pituitary: [1.6, -2.6, -0.7], fissure: [-0.5, 7.0, 0], corpusCallosum: [0, 2.6, 0.05], thalamus: [-0.35, 0, 0.05], ventricle: [0.1, 1.3, 0.05], arborVitae: [-4.6, -2.9, 0.05], centralSulcus: [0.9, 6.6, -3.9], lateralSulcus: [3.2, 0.8, -6.3] }),
     update(dt, elapsed) {
       if (electrode.visible) { eHalo.material.opacity = 0.3 + 0.12 * Math.sin(elapsed * 1.6); } // slow, gentle (no flashing)
