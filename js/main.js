@@ -186,7 +186,7 @@ function focusAnchor(name) {
 }
 
 /* ────────────────────────────── markers */
-function visibleHotspots(stop) { return (stop.hotspots || []).filter(hs => session.mission ? true : levelVisible(hs.level, app.pathway)); }
+function visibleHotspots(stop) { return (stop.hotspots || []).filter(hs => session.mission || (hs.level || 'core') === (stop.level || 'core') || levelVisible(hs.level, app.pathway)); }
 function buildMarkers(stop) {
   const layer = $('#markers'); layer.replaceChildren(); markerEls = [];
   if (!env) return;

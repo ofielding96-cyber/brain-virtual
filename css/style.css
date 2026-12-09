@@ -17,7 +17,7 @@ html, body { margin: 0; height: 100%; }
 body { font: var(--fs)/1.55 var(--font); color: var(--ink); background: var(--bg); overflow: hidden; }
 body.dyslexia { --font: 'OpenDyslexic', 'Atkinson Hyperlegible', sans-serif; letter-spacing: .02em; word-spacing: .1em; line-height: 1.7; }
 body.large-text { --fs: 19.5px; --panel-w: 470px; }
-body.high-contrast { --bg: #000; --paper: #000; --ink: #fff; --muted: #e8e8e8; --line: #fff; --green: #000; --green2: #9cff9c; --leaf: #9cff9c; --accent: #ffd400; --ok: #7dff7d; --bad: #ff8a80; --ht: #e1a6ff; --sep: #7fe7ff; --graph-fg: #fff; --graph-grid: #555; --graph-bg: #000; }
+body.high-contrast { --bg: #000; --paper: #000; --ink: #fff; --muted: #e8e8e8; --line: #fff; --green: #fff; --primary: #2a2a2a; --primary2: #000; --brand: #000; --green2: #9cff9c; --leaf: #9cff9c; --accent: #ffd400; --ok: #7dff7d; --bad: #ff8a80; --ht: #e1a6ff; --sep: #7fe7ff; --graph-fg: #fff; --graph-grid: #555; --graph-bg: #000; }
 body.high-contrast .btn, body.high-contrast .tb { border: 2px solid #fff !important; background: #000 !important; color: #fff !important; }
 body.high-contrast .btn.primary { background: #ffd400 !important; color: #000 !important; }
 body.high-contrast .marker .dot { background: #ffd400; border-color: #000; color: #000; }

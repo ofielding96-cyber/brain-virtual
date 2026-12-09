@@ -1,0 +1,13 @@
+# Known limitations
+
+- **Simulated data.** Apart from the live reaction test, investigation data comes from models and fictional participants, and is labelled as such. The models are qualitative and calibrated to realistic orders of magnitude, not to physiological datasets.
+- **Accelerated time.** The body simulation runs at about 10 simulated minutes per real second. Fast processes (impulses, reflexes) are slowed down and slow ones (glucose, the menstrual cycle) are sped up. Each is labelled.
+- **Scale.** Synaptic cleft width, spinal cord size and IVF embryos are drawn enlarged, with labels saying so. Eye ray angles outside the eye are exaggerated, but the focusing calculation uses real distances.
+- **Representative cycle.** The menstrual cycle uses a textbook 28-day pattern, with cycle-length scaling; real cycles vary.
+- **ADH and the kidney.** ADH is a refresher; the kidney, urea, dialysis and transplants are in the Renal Expedition. Plant hormones (4.5.4) are in Botanical Expedition.
+- **Combined Science.** The course option hides Biology-only questions and investigations. Biology-only stops stay visible but are tagged.
+- **No real-device or screen-reader testing** (see TESTING.md). Frame rates were measured only under software rendering.
+- **English only.** All interface strings are in `js/data/strings.js` and ready for translation, but no translations are included. Stop text and questions are in the data files.
+- **Read-aloud** depends on the browser's speech synthesis, so voices and availability vary.
+- **Storage** is per device and browser (`localStorage`). Progress does not follow a learner between devices unless they export and import it from the journal.
+- **Live reaction test** timings include input and display latency (typically 10–50 ms, depending on the device). The evaluation stage discusses this.
