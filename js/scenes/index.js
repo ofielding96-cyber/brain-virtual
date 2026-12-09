@@ -9,6 +9,7 @@ export const ENVIRONMENTS = {
   skin: { module: './skin.js', fn: 'buildSkin', title: 'Skin: thermoregulation in action', scale: 'tissue', scaleBar: '0.2 mm', scaleUnits: 2 },
   glucose: { module: './glucose.js', fn: 'buildGlucose', title: 'Controlling blood glucose', scale: 'organ', scaleBar: 'not to scale', scaleUnits: 0 },
   reproduction: { module: './reproduction.js', fn: 'buildReproduction', title: 'Reproductive systems and the menstrual cycle', scale: 'organ', scaleBar: '1 cm', scaleUnits: 1 },
+  contraception: { module: './contraception.js', fn: 'buildContraception', title: 'Contraception Laboratory: how each method works', scale: 'organ', scaleBar: '1 cm (sperm and eggs enlarged)', scaleUnits: 1 },
   ivf: { module: './ivf.js', fn: 'buildIVF', title: 'IVF: treating infertility (HT)', scale: 'cell', scaleBar: 'not to scale', scaleUnits: 0 },
   reaction: { module: './reaction.js', fn: 'buildReaction', title: 'Required practical: the ruler-drop reaction test', scale: 'organism', scaleBar: '10 cm', scaleUnits: 10 },
   bloodstream: { module: './bloodstream.js', fn: 'buildBloodstream', title: 'Hormones in the blood: target cells', scale: 'cell', scaleBar: '10 µm', scaleUnits: 1 },

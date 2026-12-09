@@ -1,7 +1,7 @@
 /** Sorting, matching, labelling, sequencing and prediction activities (checked by selection, never by keyword).
  *  sortTask and sequenceTask are reused from Botanical Expedition; all activity content is new. */
 import { h, announce, table, slider, select, checkbox, fmt } from '../ui/dom.js';
-import { CONTRACEPTION, IVF_STAGES } from '../data/reproduction.js';
+import { CONTRACEPTION, IVF_STAGES, METHOD_GROUPS, effText } from '../data/reproduction.js';
 
 /** Generic categorise activity: items → categories via select menus (fully keyboard accessible). */
 export function sortTask({ intro, categories, items, id, app, explain }) {
@@ -274,20 +274,46 @@ export const ACTIVITIES = {
         ] }));
   } },
 
-  contraceptionCompare: { title: 'Comparing contraceptive methods', spec: ['4.5.3.5'], render: app => {
-    const rows = Object.entries(CONTRACEPTION).filter(([k]) => k !== 'none').map(([k, c]) => [c.name, c.hormonal ? 'Yes (H)' : 'No', c.sti ? 'Yes ✓' : 'No ✗', c.how]);
-    const show = select({ label: 'Show a method on the 3D model', value: 'none', options: Object.entries(CONTRACEPTION).map(([k, c]) => [k, c.name]), onChange: v => app.envSet?.('reproduction', { contraception: v }) });
+  contraceptionCompare: { title: 'Contraception Laboratory: comparison tool', spec: ['4.5.3.5'], render: app => {
+    const ids = METHOD_GROUPS.flatMap(g => g[2]);
+    const f = { kind: 'all', time: 'all', sti: 'all' };
+    const out = h('div', { class: 'table-wrap', 'aria-live': 'polite' });
+    const show = id => { if (!app.envSet?.('contraception', { method: id })) announce('Open the Contraception Laboratory stop to see this method in 3D.'); else announce(`${CONTRACEPTION[id].short} shown in the laboratory.`); };
+    const ul = list => h('ul', {}, (list || []).map(x => h('li', {}, x)));
+    const draw = () => {
+      const rows = ids.filter(id => { const c = CONTRACEPTION[id];
+        return (f.kind === 'all' || (f.kind === 'h') === !!c.hormonal) && (f.time === 'all' || (f.time === 'p') === /^Permanent/.test(c.permanence)) && (f.sti === 'all' || !!c.sti); });
+      out.replaceChildren(h('table', { class: 'compare-table' }, h('caption', {}, `Contraceptive methods compared (${rows.length} shown)`),
+        h('thead', {}, h('tr', {}, ['Method', 'How it works', 'Hormonal?', 'Temporary or permanent?', 'STIs', 'Advantages', 'Limitations', 'Effectiveness over a year (NHS)', 'Model'].map(x => h('th', { scope: 'col' }, x)))),
+        h('tbody', {}, rows.map(id => { const c = CONTRACEPTION[id];
+          return h('tr', {}, h('th', { scope: 'row' }, c.short), h('td', {}, c.how), h('td', {}, c.hormonal ? `Yes: ${c.hormones}` : 'No'), h('td', {}, c.permanence), h('td', {}, c.sti ? 'Reduces the risk' : 'No protection'),
+            h('td', {}, ul(c.pros)), h('td', {}, ul(c.cons)), h('td', {}, effText(c)), h('td', {}, h('button', { class: 'btn small', onclick: () => show(id), 'aria-label': `Show ${c.short} in the 3D laboratory` }, 'Show'))); }))));
+    };
+    draw();
     return h('div', { class: 'activity' },
-      table('Contraceptive methods (AQA 4.5.3.5)', ['Method', 'Hormonal?', 'Protects against STIs?', 'How it works'], rows),
-      h('p', { class: 'callout' }, h('strong', {}, 'Remember: '), 'hormonal methods do not protect against sexually transmitted infections. Only barrier methods such as condoms (and not having intercourse) do.'),
-      show,
+      h('p', {}, 'Filter the methods, then use the table to compare them. Each "Show" button displays the method in the 3D Contraception Laboratory.'),
+      h('div', { class: 'compare-filters' },
+        select({ label: 'Type', value: 'all', options: [['all', 'All methods'], ['h', 'Hormonal'], ['n', 'Non-hormonal']], onChange: v => { f.kind = v; draw(); } }),
+        select({ label: 'Duration', value: 'all', options: [['all', 'All'], ['t', 'Temporary or reversible'], ['p', 'Permanent']], onChange: v => { f.time = v; draw(); } }),
+        select({ label: 'STIs', value: 'all', options: [['all', 'All'], ['y', 'Reduces STI risk']], onChange: v => { f.sti = v; draw(); } })),
+      out,
+      h('p', { class: 'callout' }, h('strong', {}, 'About the figures: '), 'effectiveness figures are from the NHS overview “How effective is contraception at preventing pregnancy?” (nhs.uk). Perfect use means always used correctly; typical use includes real-life mistakes. They describe large groups of people and are for comparison only, not personal advice. The menstrual cycle model in this app is illustrative: real cycles and ovulation timing vary, so it must not be used to plan contraception.'),
+      h('p', { class: 'callout' }, h('strong', {}, 'Remember: '), 'hormonal methods, IUDs, diaphragms and sterilisation give no protection against sexually transmitted infections. Condoms reduce the risk (as does not having intercourse).'),
       sortTask({ id: 'contraceptionCompare', app, intro: 'Classify each method.', categories: ['Hormonal', 'Barrier', 'Other non-hormonal'],
         items: [
-          { text: 'Oral contraceptive pill', cat: 'Hormonal' }, { text: 'Implant', cat: 'Hormonal' }, { text: 'Injection or skin patch', cat: 'Hormonal' },
-          { text: 'Condom', cat: 'Barrier' }, { text: 'Diaphragm', cat: 'Barrier' },
-          { text: 'Spermicidal agent', cat: 'Other non-hormonal' }, { text: 'Surgical sterilisation', cat: 'Other non-hormonal' },
-          { text: 'Copper IUD', cat: 'Other non-hormonal', why: 'A copper IUD contains no hormones (some other IUDs release progesterone).' }
-        ], explain: 'When evaluating methods, consider effectiveness, side effects, whether it must be remembered, reversibility and STI protection.' }));
+          { text: 'Combined pill', cat: 'Hormonal' }, { text: 'Implant', cat: 'Hormonal' }, { text: 'Injection or skin patch', cat: 'Hormonal' },
+          { text: 'Hormonal IUS', cat: 'Hormonal', why: 'The IUS releases progestogen, so it is a hormonal method even though it sits in the uterus.' },
+          { text: 'External condom', cat: 'Barrier' }, { text: 'Diaphragm', cat: 'Barrier' },
+          { text: 'Spermicidal agent', cat: 'Other non-hormonal' }, { text: 'Vasectomy', cat: 'Other non-hormonal' },
+          { text: 'Copper IUD', cat: 'Other non-hormonal', why: 'A copper IUD contains no hormones; copper affects sperm and eggs.' }
+        ], explain: 'When evaluating methods, consider how it works, effectiveness with typical use, side effects, whether it must be remembered, reversibility and STI protection.' }),
+      sortTask({ id: 'contraceptionSite', app, intro: 'Where does each method mainly act?', categories: ['Ovary (no egg released)', 'Cervix or vagina', 'Inside the uterus', 'Oviducts or sperm ducts'],
+        items: [
+          { text: 'Contraceptive implant', cat: 'Ovary (no egg released)' }, { text: 'Combined pill', cat: 'Ovary (no egg released)', why: 'It inhibits FSH, so no follicle matures in the ovary.' },
+          { text: 'Diaphragm', cat: 'Cervix or vagina' }, { text: 'Spermicide', cat: 'Cervix or vagina' },
+          { text: 'Copper IUD', cat: 'Inside the uterus' }, { text: 'Hormonal IUS', cat: 'Inside the uterus', why: 'It releases progestogen inside the uterus; the thicker cervical mucus is one of its effects.' },
+          { text: 'Female sterilisation', cat: 'Oviducts or sperm ducts' }, { text: 'Vasectomy', cat: 'Oviducts or sperm ducts' }
+        ], explain: 'Use the laboratory to check each one: the sperm stop where the method acts.' }));
   } },
 
   ivfSequence: { title: 'IVF step by step (Higher Tier)', spec: ['4.5.3.6'], level: 'higher', sep: true, render: app => h('div', {},

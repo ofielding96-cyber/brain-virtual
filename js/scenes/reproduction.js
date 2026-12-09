@@ -17,13 +17,12 @@ import { hormones, ovary } from '../sim/cycle.js';
 import { CONTRACEPTION } from '../data/reproduction.js';
 export { CONTRACEPTION };
 
-export function buildReproduction({ quality = 'high' } = {}) {
+export function buildReproduction({ quality = 'high', embedded = false } = {}) {
   const low = quality === 'low';
   const group = new THREE.Group(); const R = rng(91);
-  backdrop(group, '#22184e', '#05060f');
-  lightRig(group, { sky: 0xfff0f8, ground: 0x2a2040, keyPos: [4, 12, 14] });
+  if (!embedded) { backdrop(group, '#22184e', '#05060f'); lightRig(group, { sky: 0xfff0f8, ground: 0x2a2040, keyPos: [4, 12, 14] }); }
   const fog = new THREE.FogExp2(0x080716, 0.008);
-  const S = { day: 1, length: 28, sex: 'female', playing: false, speed: 1.5, contraception: 'none', section: 'front', ovary: 'auto', cycleN: 0 };
+  const S = { day: 1, length: 28, sex: 'female', playing: false, speed: 1.5, contraception: 'none', section: 'front', ovary: 'auto', cycleN: 0, status: true };
   const femAll = new THREE.Group(), male = new THREE.Group(); group.add(femAll, male);
 
   /* ───────────── FEMALE (front/coronal section: the front half of the uterus, cervix and vagina is cut away)
@@ -233,12 +232,12 @@ export function buildReproduction({ quality = 'high' } = {}) {
   function apply(dt) {
     const L = S.length; const day = ((S.day - 1) % L + L) % L + 1;
     const H = hormones(day, { length: L }); let O = ovary(day, { length: L });
-    const c = CONTRACEPTION[S.contraception] || CONTRACEPTION.none; const hormonal = !!c.hormonal;
-    if (hormonal) O = { follicle: 0.12, corpus: 0, egg: null };             // no egg matures / no ovulation
-    const lin = hormonal ? Math.min(H.lining, 0.35) : H.lining;
+    const c = CONTRACEPTION[S.contraception] || CONTRACEPTION.none; const ef = c.effects || {}; const hormonal = !!c.hormonal;
+    const noOv = ef.ovulation === 'stops'; if (noOv) O = { follicle: 0.12, corpus: 0, egg: null };   // no egg matures / no ovulation
+    const lin = ef.lining ? Math.min(H.lining, 0.3) : H.lining;
     const femOn = S.sex === 'female', sagOn = S.section === 'sagittal'; femAll.visible = femOn; male.visible = !femOn; fem.visible = !sagOn; sag.visible = sagOn;
     const menses = H.phase.id === 'menstruation' && !hormonal;
-    const secretory = H.phase.id === 'luteal' && !hormonal ? clamp(H.progesterone, 0, 1) : 0;
+    const secretory = H.phase.id === 'luteal' && !ef.lining ? clamp(H.progesterone, 0, 1) : 0;
     const tf = 0.03 + 0.47 * clamp((lin - 0.1) / 0.9, 0, 1);
     uterusC.setT(tf, secretory, menses); uterusS.setT(tf * 0.85, secretory, menses);
     liningMat.color.set(menses ? 0x8e1a2c : PAL.lining);
@@ -266,14 +265,15 @@ export function buildReproduction({ quality = 'high' } = {}) {
       mesh.instanceMatrix.needsUpdate = true; }
     const sideWord = sNow === 1 ? 'left' : 'right';
     const ph = H.phase.id === 'menstruation' ? 'menstruation: the functional layer is shed' : H.phase.id === 'follicular' ? 'follicle maturing, lining rebuilding' : H.phase.id === 'ovulation' ? (O.egg !== null ? `ovulation: egg released from the ${sideWord} ovary` : 'egg about to be released') : 'after ovulation: lining maintained';
-    const dt_ = femOn ? `Day ${Math.floor(day)} of ${L}: ${hormonal ? 'hormonal contraception, so no ovulation' : ph}` : 'Male reproductive system (side view)';
+    const dt_ = femOn ? `Day ${Math.floor(day)} of ${L}: ${noOv ? `${c.short}: no egg matures or is released` : ef.lining ? `${c.short}: thin lining, thick cervical mucus; ${ph}` : ph}` : 'Male reproductive system (side view)';
     if (dt_ !== dayTxt) { dayTxt = dt_; setLabelText(dayLab, dt_); }
-    const k = S.contraception;
+    const k = S.contraception; condom.visible = k === 'condom'; vas.visible = k === 'vasectomy';
     const mt = k === 'none' ? ' ' : `${c.name}${c.sti ? ': also reduces the risk of STIs' : ': does NOT protect against STIs'}`;
-    if (mt !== methodTxt) { methodTxt = mt; setLabelText(methodLab, mt, { bg: c.sti ? 'rgba(10,60,40,0.88)' : 'rgba(80,20,40,0.88)' }); methodLab.visible = k !== 'none'; }
+    if (mt !== methodTxt) { methodTxt = mt; setLabelText(methodLab, mt, { bg: c.sti ? 'rgba(10,60,40,0.88)' : 'rgba(80,20,40,0.88)' }); }
+    methodLab.visible = S.status && k !== 'none'; dayLab.visible = S.status;
     state = { day: +day.toFixed(1), length: L, phase: H.phase.id, phaseText: H.phase.name, hormones: { fsh: H.fsh, lh: H.lh, oestrogen: H.oestrogen, progesterone: H.progesterone }, liningRel: +lin.toFixed(2),
       functionalLayer: +tf.toFixed(3), basalLayer: TB, functionalShedding: menses, follicle: +O.follicle.toFixed(2), corpusLuteum: +O.corpus.toFixed(2), eggReleased: O.egg !== null, eggAlongOviduct: O.egg === null ? null : +O.egg.toFixed(2),
-      ovulationSide: hormonal ? null : sideWord, contraception: k, hormonal, stiProtection: c.sti, sex: S.sex, section: S.section };
+      ovulationSide: noOv ? null : sideWord, ovulationStopped: noOv, contraception: k, hormonal, stiProtection: c.sti, sex: S.sex, section: S.section };
   }
   const COR = { ovary: [-3.5, 1.65, 0.6], ovaryR: [3.5, 1.65, 0.6], follicle: [-3.1, 1.5, 0.5], oviduct: [-3.1, 3.4, 0.1], funnel: [-4.45, 1.85, 0.5], uterus: [1.5, 2.7, 0.05], lining: [-0.9, 1.95, 0.04], cervix: [0, -1.0, 0.05], vagina: [0, -3.2, 0.05],
     testis: [-0.15, -1.9, 0.6], epididymis: [-0.65, -1.9, 0.5], spermDuct: [-0.3, 1.0, 0.75], prostate: [0.15, 1.55, 0.5], glands: [-1.15, 2.0, 0.4], urethra: [0.9, -0.4, 0.3], penis: [1.7, -1.4, 0.5], scrotum: [-0.2, -2.8, 0.6] };
@@ -313,7 +313,7 @@ export function buildReproduction({ quality = 'high' } = {}) {
     setOption(k, v) {
       if (k === 'day') S.day = +v; else if (k === 'length') S.length = clamp(+v, 21, 35); else if (k === 'sex') S.sex = v; else if (k === 'playing') S.playing = !!v;
       else if (k === 'speed') S.speed = +v; else if (k === 'contraception') S.contraception = CONTRACEPTION[v] ? v : 'none';
-      else if (k === 'section') setSection(v); else if (k === 'ovary') S.ovary = ['left', 'right'].includes(v) ? v : 'auto';
+      else if (k === 'section') setSection(v); else if (k === 'status') S.status = !!v; else if (k === 'ovary') S.ovary = ['left', 'right'].includes(v) ? v : 'auto';
       else if (k === 'labels') [...fLabels, ...sLabels, ...mLabels, funcLab, basalLab].forEach(l => l.visible = !!v);
       apply(0);
     },

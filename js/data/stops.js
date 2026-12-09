@@ -597,19 +597,37 @@ export const STOPS = [
     ]
   },
   {
-    id: 'c9-contraception', cp: 'cp9', title: 'Contraception', env: 'reproduction', view: 'uterus', scale: 'organ', length: 'core', level: 'core', spec: ['4.5.3.5'],
+    id: 'c9-contraception', cp: 'cp9', title: 'The Contraception Laboratory', env: 'contraception', view: 'route', scale: 'organ', length: 'core', level: 'core', spec: ['4.5.3.5'],
     text: {
-      gcse: 'Fertility can be controlled by hormonal and non-hormonal methods. Hormonal: oral contraceptives containing hormones that inhibit FSH so no eggs mature; injection, implant or skin patch of slow-release progesterone to inhibit maturation and release of eggs for months or years. Non-hormonal: barrier methods such as condoms and diaphragms prevent sperm reaching an egg; intrauterine devices prevent implantation of an embryo or release a hormone; spermicidal agents kill or disable sperm; abstaining from intercourse when an egg may be in the oviduct; surgical sterilisation. Hormonal methods do not protect against sexually transmitted infections (STIs) — condoms do.',
-      ks3: 'Contraception prevents pregnancy. Some methods use hormones; others, like condoms, are barriers. Only condoms also protect against sexually transmitted infections.'
+      gcse: 'Fertility can be controlled by hormonal and non-hormonal methods. Hormonal: oral contraceptives contain hormones that inhibit FSH so no eggs mature; injection, implant or skin patch of slow-release progesterone inhibit the maturation and release of eggs for months or years. Non-hormonal: barrier methods such as condoms and diaphragms prevent sperm reaching an egg; intrauterine devices prevent the implantation of an embryo or release a hormone; spermicidal agents kill or disable sperm; abstaining from intercourse when an egg may be in the oviduct; surgical sterilisation. In the laboratory, choose a method to see where it acts: hormonal methods do not all act in the same way, and barrier methods do not all give the same protection. Hormonal methods give no protection against sexually transmitted infections (STIs); condoms reduce the risk.',
+      ks3: 'Contraception prevents pregnancy. Some methods use hormones; others, like condoms, are barriers. Condoms also reduce the risk of sexually transmitted infections; most other methods do not.'
     },
-    terms: ['contraception', 'barrier'],
-    misconceptions: ['M28', 'M29'],
-    options: { sex: 'female', day: 10, playing: false, contraception: 'pill' },
-    controls: ['reproContraception'],
+    terms: ['contraception', 'barrier', 'iud', 'sterilisation'],
+    misconceptions: ['M28', 'M29', 'M30', 'M31'],
+    options: { method: 'combinedPill' },
+    controls: ['contraMethod'],
     lab: 'contraceptionCompare',
     hotspots: [
-      H('h-ct-pill', 'ovary', 'Hormonal methods', 'The pill inhibits FSH, so no follicle develops and no egg is released. Watch the ovary with the pill selected.', { spec: ['4.5.3.5'], misconceptions: ['M28'], check: q('How does the combined pill prevent pregnancy?', ['It inhibits FSH so no eggs mature', 'It kills sperm', 'It blocks the oviducts', 'It increases LH'], 0, 'Inhibits FSH.') }),
-      H('h-ct-barrier', 'cervix', 'Barrier methods', 'Condoms and diaphragms prevent sperm reaching an egg. Condoms also protect against STIs.', { spec: ['4.5.3.5'], misconceptions: ['M29'], check: q('Which method also protects against sexually transmitted infections?', ['Condom', 'Contraceptive pill', 'Implant', 'Intrauterine device'], 0, 'Only condoms (barrier) protect against STIs.', 'AO1') })
+      H('h-ct-pill', 'ovary', 'Hormonal methods', 'The combined pill, patch, implant and injection stop ovulation: no egg matures in the ovary and none is released (the combined pill inhibits FSH). They also thicken cervical mucus and thin the lining. The progestogen-only pill and the hormonal IUS act mainly on the cervical mucus and the lining, and ovulation often continues, so hormonal methods do not all work in the same way.', { spec: ['4.5.3.5'], misconceptions: ['M28'], check: q('How does the combined pill prevent pregnancy?', ['It inhibits FSH so no eggs mature', 'It kills sperm', 'It blocks the oviducts', 'It increases LH'], 0, 'The hormones in it inhibit FSH, so no eggs mature and none are released.') }),
+      H('h-ct-barrier', 'cervix', 'Barrier methods', 'An external condom collects the semen, so sperm cannot reach an egg, and it also reduces the risk of STIs. A diaphragm covers the cervix and is used with spermicide, but it does not reliably protect against STIs: barrier methods are not all equivalent.', { spec: ['4.5.3.5'], misconceptions: ['M29'], check: q('Which method also reduces the risk of sexually transmitted infections?', ['Condom', 'Contraceptive pill', 'Implant', 'Intrauterine device'], 0, 'Condoms are a barrier to the fluids that carry STIs; the other methods give no STI protection.', 'AO1') }),
+      H('h-ct-iud', 'iud', 'Two kinds of intrauterine device', 'Choose the copper IUD, then the hormonal IUS. The copper IUD has no hormones: copper is toxic to sperm and eggs, so fertilisation is prevented (it may also stop implantation). The IUS releases progestogen, which thickens cervical mucus and thins the lining. Neither blocks the oviducts.', { spec: ['4.5.3.5'], misconceptions: ['M30'], check: q('How does a copper IUD mainly prevent pregnancy?', ['Copper is toxic to sperm and eggs, so fertilisation is prevented', 'It releases oestrogen into the blood', 'It blocks both oviducts', 'It stops the ovaries releasing eggs'], 0, 'Copper ions affect how sperm move and survive; there are no hormones in a copper IUD.', 'AO1') }),
+      H('h-ct-ster', 'oviduct', 'Sterilisation', 'Female sterilisation closes both oviducts, so eggs and sperm cannot meet; the ovaries still release eggs and make hormones. A vasectomy cuts each sperm duct: the testes still make sperm (which are reabsorbed) and testosterone. Both are intended to be permanent.', { spec: ['4.5.3.5'], misconceptions: ['M31'], check: q('After a vasectomy, which statement is correct?', ['The testes still make sperm and testosterone', 'The testes stop working', 'No semen is produced', 'Testosterone can no longer be made'], 0, 'Only the sperm ducts are cut; the testes still work, so sperm are made but cannot reach the semen.', 'AO2') })
+    ]
+  },
+  {
+    id: 'c9-contra-compare', cp: 'cp9', title: 'Comparing contraceptive methods', env: 'contraception', view: 'uterus', scale: 'organ', length: 'full', level: 'core', spec: ['4.5.3.5'],
+    text: {
+      gcse: 'Evaluate methods using evidence. Compare how each works, whether it is hormonal, whether it is temporary or permanent, whether it protects against STIs, and how effective it is. Effectiveness depends on how a method is used: "perfect use" figures assume it is always used correctly, while "typical use" includes real-life mistakes such as missed pills or a condom slipping. Methods that need remembering each day or each time have the biggest gap between the two. The figures here are population figures for comparison, not personal advice.',
+      ks3: 'Some methods work better than others in real life, because some are easy to forget or to use wrongly. Condoms also reduce the risk of infections.'
+    },
+    terms: ['contraception', 'iud'],
+    misconceptions: ['M29', 'M30'],
+    options: { method: 'copperIud' },
+    controls: ['contraMethod'],
+    lab: 'contraceptionCompare',
+    hotspots: [
+      H('h-cc-typical', 'cervix', 'Perfect use and typical use', 'The NHS gives the external condom as 98% effective with perfect use but around 82% with typical use, and the pill as over 99% with perfect use but around 91% with typical use. The implant and IUDs are over 99% with both, because there is nothing to remember.', { spec: ['4.5.3.5'], check: q('Why is the implant more effective than the pill with typical use?', ['It does not rely on the user remembering to take it', 'It contains a different hormone that kills sperm', 'It blocks the oviducts', 'It protects against STIs'], 0, 'Typical-use failures mostly come from missed or late pills; an implant works continuously once fitted.', 'AO3') }),
+      H('h-cc-sti', 'vagina', 'Contraception and STIs', 'Only condoms (and not having intercourse) reduce the risk of sexually transmitted infections. People sometimes use a condom as well as another method for this reason.', { spec: ['4.5.3.5'], misconceptions: ['M29'] })
     ]
   },
   {
@@ -672,6 +690,7 @@ export const MISSIONS = {
   glucose: ['c8-feedback', 'c8-glucose', 'c8-diabetes'],
   temperature: ['c8-temperature', 'c8-thermo-effectors'],
   feedback: ['c8-feedback', 'c8-glucose', 'c8-temperature', 'c8-thermo-effectors', 'c8-thyroxine', 'c8-water'],
-  reproduction: ['c9-puberty', 'c9-cycle', 'c9-contraception'],
+  reproduction: ['c9-puberty', 'c9-cycle', 'c9-contraception', 'c9-contra-compare'],
+  contraception: ['c9-contraception', 'c9-contra-compare'],
   fertility: ['c9-cycle', 'c9-contraception', 'c9-ivf']
 };

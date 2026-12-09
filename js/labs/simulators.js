@@ -194,7 +194,7 @@ export const SIMULATORS = {
     const play = h('button', { class: 'btn', onclick: () => { st.playing = !st.playing; play.textContent = st.playing ? 'Pause' : 'Play'; if (st.playing) { lastT = performance.now(); raf = requestAnimationFrame(loop); } } }, 'Play');
     update(false);
     return h('div', { class: 'sim' },
-      h('p', {}, 'The graph and the 3-D ovary and uterus use the same model, so they stay in step. 28 days is a representative average: real cycles vary in length and ovulation day varies too.'),
+      h('p', {}, 'The graph and the 3-D ovary and uterus use the same model, so they stay in step. 28 days is a representative average: real cycles vary in length and ovulation day varies too.'), h('p', { class: 'callout' }, h('strong', {}, 'Not a contraceptive tool: '), 'this is an illustrative model. It cannot predict anyone’s fertile days and must not be used to plan or avoid pregnancy.'),
       h('p', { class: 'accel' }, h('strong', {}, '⏩ Accelerated time: '), 'when playing, 1 real second ≈ 2 days.'),
       h('div', { class: 'row' }, play, day, len), fig, info,
       h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: () => app.goto?.('c9-cycle') }, 'See it in 3-D'),

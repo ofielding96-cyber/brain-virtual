@@ -230,3 +230,15 @@ body.high-contrast .route li button.cur { background: #222; }
 @keyframes run { from { left: 0; } to { left: calc(100% - 1.4em); } }
 body.reduce-motion .runner { left: calc(100% - 1.4em); }
 .time { font-variant-numeric: tabular-nums; color: var(--muted); }
+
+/* Contraception Laboratory: method chooser (V1.1) */
+.row.wrap { flex-wrap: wrap; }
+.method-group { margin: 0.5rem 0; }
+.method-group h4 { margin: 0 0 0.25rem; font-size: 0.85rem; color: var(--muted, #b8c0e0); }
+.method-group .btn[aria-pressed="true"], .row .btn[aria-pressed="true"] { background: var(--primary, #5b4be0); color: #fff; border-color: transparent; }
+.method-info dl { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.6rem; margin: 0.4rem 0; }
+.method-info dt { font-weight: 600; }
+.method-info dd { margin: 0; }
+.compare-filters { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin: 0.5rem 0; }
+.compare-table td, .compare-table th { vertical-align: top; font-size: 0.82rem; }
+.compare-table ul { margin: 0; padding-left: 1rem; }

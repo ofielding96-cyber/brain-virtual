@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { STOPS, CHECKPOINTS, MISSIONS, stopsFor } from '../js/data/stops.js';
 const src = f => fs.readFileSync(new URL('../js/scenes/' + f + '.js', import.meta.url), 'utf8');
-const ENV_FILE = { body: 'body', neurones: 'neurones', synapse: 'synapse', reflex: 'reflex', reaction: 'reaction', brain: 'brain', eye: 'eye', bloodstream: 'bloodstream', glucose: 'glucose', skin: 'skin', reproduction: 'reproduction', ivf: 'ivf' };
+const ENV_FILE = { body: 'body', neurones: 'neurones', synapse: 'synapse', reflex: 'reflex', reaction: 'reaction', brain: 'brain', eye: 'eye', bloodstream: 'bloodstream', glucose: 'glucose', skin: 'skin', reproduction: 'reproduction', contraception: 'contraception', ivf: 'ivf' };
 function anchorsOf(env) {
   const s = src(ENV_FILE[env]); const names = re => new Set([...re.matchAll(/[{ ,]([a-zA-Z0-9]+): /g)].map(m => m[1]));
   // scenes either inline their anchors (anchors: anchors({...})) or keep the positions in a const COR = {...} map
@@ -35,7 +35,7 @@ let LAB_REGISTRY = null; LAB_REGISTRY = (await import('../js/labs/index.js')).LA
 if (LAB_REGISTRY) for (const l of labIds) if (!LAB_REGISTRY.includes(l)) err('lab not registered: ' + l);
 const qIds = new Set([...QUESTIONS, ...EXTENDED].map(q => q.id));
 if (qIds.size !== QUESTIONS.length + EXTENDED.length) err('duplicate question id');
-if (MISCONCEPTIONS.length !== 29) err('misconceptions: ' + MISCONCEPTIONS.length);
+if (MISCONCEPTIONS.length !== 31) err('misconceptions: ' + MISCONCEPTIONS.length);
 const mIds = new Set(MISCONCEPTIONS.map(m => m.id));
 for (const m of MISCONCEPTIONS) for (const l of m.links) if (!ids.has(l) && !qIds.has(l) && !LAB_REGISTRY.includes(l)) err(`${m.id}: link ${l}`);
 for (const s of STOPS) for (const x of [s, ...(s.hotspots || [])]) for (const m of x.misconceptions || []) if (!mIds.has(m)) err(`${x.id}: misconception ${m}`);

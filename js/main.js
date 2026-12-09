@@ -13,7 +13,7 @@ import { STOPS, CHECKPOINTS, SCALES, SCALE_LABELS, MISSIONS, stopsFor, levelVisi
 import { GLOSSARY } from './data/glossary.js';
 import { MISCONCEPTIONS } from './data/misconceptions.js';
 import { LEVELS } from './data/curriculum.js';
-import { CONTRACEPTION } from './data/reproduction.js';
+import { CONTRACEPTION, METHOD_GROUPS, METHOD_VIEW, effText } from './data/reproduction.js';
 import { t, setLang } from './data/strings.js';
 import { load, save, clearAll, DEFAULT_PROGRESS, DEFAULT_SETTINGS } from './ui/store.js';
 import { h, $, $$, dialog, announce, slider, select, checkbox, topDialog, fmt } from './ui/dom.js';
@@ -370,6 +370,7 @@ function controlFor(k, stop) {
       show(stop.options?.contraception ?? 'none');
       return h('div', {}, select({ label: 'Method', value: stop.options?.contraception ?? 'none', options: Object.entries(CONTRACEPTION).map(([id, c]) => [id, c.name]), onChange: x => { set('contraception', x); show(x); } }), info); }
     case 'ivfStage': return ivfControl(stop);
+    case 'contraMethod': return contraControl(stop);
     default: return null;
   }
 }
@@ -427,6 +428,23 @@ function cycleControl(stop) {
   const out = liveDL('reproduction', st => { if (st.day != null && Math.abs(+day.input.value - st.day) > 0.6) day.setValue(Math.round(st.day * 2) / 2); return [['Day', `${Math.floor(st.day ?? 1)} of ${st.length ?? 28}`], st.phaseText ? ['Phase', st.phaseText] : null, st.liningRel != null ? ['Uterus lining', (st.functionalShedding ? 'functional layer being shed (the basal layer stays)' : st.liningRel > 0.6 ? 'thick' : st.liningRel > 0.3 ? 'thickening' : 'thin')] : null, st.ovulationSide ? ['Ovary', `this cycle the egg comes from the ${st.ovulationSide} ovary (either ovary can; it does not simply alternate)`] : null]; });
   return h('div', {}, h('p', { class: 'accel' }, h('strong', {}, '⏩ Accelerated time: '), 'a whole cycle plays in under a minute.'), h('div', { class: 'row' }, play), day, len, out,
     h('button', { class: 'btn small', onclick: () => openLab('cycleSim') }, 'Hormone graph (synchronised)'));
+}
+function contraControl(stop) {
+  const info = h('div', { class: 'readout method-info', 'aria-live': 'polite' }); const btns = [];
+  const choose = (m, fly = true) => {
+    app.setEnvOption('method', m); btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m ? 'true' : 'false'));
+    const c = CONTRACEPTION[m];
+    info.replaceChildren(h('p', {}, h('strong', {}, c.name)), c.how ? h('p', {}, c.how) : null, c.route ? h('p', {}, h('strong', {}, 'How it is used: '), c.route) : null,
+      m === 'none' ? null : h('dl', {}, ...[['Hormonal?', c.hormonal ? `Yes: ${c.hormones}` : 'No'], ['Temporary or permanent?', c.permanence], ['STI protection?', c.sti ? 'Reduces the risk of STIs' : 'No'], ['Effectiveness over a year (NHS)', effText(c)]].flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
+      c.aqa ? h('p', { class: 'small' }, h('strong', {}, 'AQA specification wording: '), c.aqa) : null);
+    const v = env?.views?.[METHOD_VIEW[m]]; if (fly && v && engine) engine.flyTo(v, settings.reducedMotion ? 0 : 1.2);
+  };
+  const btn = id => { const b = h('button', { class: 'btn small', 'aria-pressed': 'false', onclick: () => choose(id) }, CONTRACEPTION[id].short); b.dataset.m = id; btns.push(b); return b; };
+  const groups = METHOD_GROUPS.map(([, title, ids]) => h('div', { class: 'method-group', role: 'group', 'aria-label': title }, h('h4', {}, title), h('div', { class: 'row wrap' }, ids.map(btn))));
+  setTimeout(() => choose(stop.options?.method ?? 'none', false), 0);
+  return h('div', {}, h('p', { class: 'small' }, 'Choose a method to see where and how it acts. This is a model for learning about the biology, not advice about choosing contraception: a doctor, nurse or sexual health service can give personal advice.'),
+    h('div', { class: 'row wrap' }, btn('none')), ...groups, info,
+    h('button', { class: 'btn small primary', onclick: () => openLab('contraceptionCompare') }, 'Open the comparison tool'));
 }
 function ivfControl(stop) {
   let i = stop.options?.stage ?? 0;
