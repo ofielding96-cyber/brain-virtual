@@ -78,6 +78,14 @@ export function buildReflex({ quality = 'high' } = {}) {
   const handMat = bioMat({ color: PAL.skin, roughness: 0.55, rim: 0xffd9c0, rimStrength: 0.2, opacity: 0.9 });
   const palm = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.75, 6, 16), handMat); palm.rotation.z = Math.PI / 2; palm.scale.set(1, 1, 2.6); palm.position.set(4.15, -0.04, 0);
   fore.add(foreSkin, radius, ulna, palm);
+  radius.userData.pick = 'radius (forearm bone, thumb side)'; ulna.userData.pick = 'ulna (forearm bone)'; humerus.userData.pick = 'humerus (upper arm bone)';
+  // elbow joint: the lower end of the humerus widens (condyles); the ulna's hook (olecranon) wraps behind it
+  const condyle = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), boneMat); condyle.scale.set(1, 1, 1.8); condyle.position.copy(EL).add(V(0, 0.05, -0.02)); condyle.userData.pick = 'elbow joint (lower end of the humerus)'; group.add(condyle);
+  const olec = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.16, 4, 10), boneMat); olec.position.set(-0.2, 0.02, 0.1); olec.rotation.z = 0.9; olec.userData.pick = 'ulna: olecranon (point of the elbow)'; fore.add(olec);
+  const boneLab = (t, p, parent = group, pr = -1) => { const l = labelSprite(t, { px: 0.024 }); l.position.copy(p); l.userData.labelPriority = pr; parent.add(l); return l; };
+  boneLab('Humerus', SH.clone().lerp(EL, 0.3).add(V(-0.05, 0, 0.1)));
+  boneLab('Radius', V(2.2, 0.05, -0.12), fore); boneLab('Ulna', V(1.6, -0.06, 0.12), fore);
+  boneLab('Elbow joint', EL.clone().add(V(0, 0, 0.25)));
   for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.6 - Math.abs(i - 1.5) * 0.12, 4, 10), handMat); f.rotation.z = Math.PI / 2 + 0.12; f.position.set(4.95 - Math.abs(i - 1.5) * 0.06, -0.1, -0.33 + i * 0.22); fore.add(f); }
   const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.42, 4, 10), handMat); thumb.position.set(4.2, -0.02, 0.5); thumb.rotation.set(0, 0.7, Math.PI / 2); fore.add(thumb);
   palm.userData.pick = 'hand';
@@ -95,7 +103,13 @@ export function buildReflex({ quality = 'high' } = {}) {
   const tendonMat = bioMat({ color: PAL.tendon, roughness: 0.5 });
   const tendon = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1, 8), tendonMat); group.add(tendon);
   const triceps = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), bioMat({ color: 0x9e3a36, roughness: 0.6, opacity: 0.7 }));
-  triceps.position.set(3.85, 0.4, -0.02); triceps.scale.set(0.2, 1.4, 0.3); triceps.userData.pick = 'triceps'; group.add(triceps);
+  triceps.position.set(3.85, 0.4, -0.02); triceps.scale.set(0.2, 1.4, 0.3); triceps.userData.pick = 'triceps (antagonist: relaxes while the biceps contracts)'; group.add(triceps);
+  // triceps tendon: from the lower end of the triceps to the olecranon of the ulna (moves with the forearm)
+  const triTendon = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1, 8), tendonMat); triTendon.userData.pick = 'triceps tendon'; group.add(triTendon);
+  tendon.userData.pick = 'biceps tendon (attaches the biceps to the radius)';
+  const lBiTendon = boneLab('Biceps tendon', V(4.6, -1.2, 0.2), group, 0), lTri = boneLab('Triceps (relaxes)', V(3.75, 0.9, -0.1), group, -1);
+  // the spinal cord section is enlarged: its parts are labelled where they are drawn
+  [['Grey matter', [0.5, 0.06, -0.1]], ['White matter', [-1.0, 0.04, 0.2]], ['Dorsal root', [1.15, 0.2, -1.05]], ['Dorsal root ganglion (sensory cell bodies)', [1.72, 0.3, -1.0]], ['Ventral root', [1.4, 0.2, 0.92]], ['Central canal', [0, 0.06, 0.03]]].forEach(([t, p]) => boneLab(t, V(...p), group, 0));
 
   /* ── hot plate on a bench */
   const bench = new THREE.Mesh(new THREE.BoxGeometry(7, 0.3, 4), bioMat({ color: 0x3a3f58, roughness: 0.85, mottle: 0.1 })); bench.position.set(9, -2.85, 0); group.add(bench);
@@ -220,6 +234,8 @@ export function buildReflex({ quality = 'high' } = {}) {
     biceps.position.copy(belly0); biceps.quaternion.setFromUnitVectors(V(0, 1, 0), ins.clone().sub(ORIG).normalize());
     biceps.scale.set(thick, len * 0.4, thick * 0.95);
     const tEnd = ORIG.clone().lerp(ins, 0.8); tendon.position.copy(tEnd.clone().add(ins).multiplyScalar(0.5)); tendon.quaternion.copy(biceps.quaternion); tendon.scale.set(1, tEnd.distanceTo(ins) + 0.05, 1);
+    { const tTop = V(3.85, -0.75, -0.04), tBot = V(-0.2, 0.08, 0.1).applyAxisAngle(V(0, 0, 1), angle).add(EL); triTendon.position.copy(tTop).lerp(tBot, 0.5); triTendon.quaternion.setFromUnitVectors(V(0, 1, 0), tBot.clone().sub(tTop).normalize()); triTendon.scale.set(1, tTop.distanceTo(tBot), 1); }
+    lBiTendon.position.copy(tEnd).lerp(ins, 0.5);
     muscleMat.emissive.set(0x40100c); muscleMat.emissiveIntensity = muscleAct * 0.6;
     // heat puffs
     const hot = S.stimulus === 'heat';
